@@ -1,0 +1,182 @@
+{
+  "date": "2026-12-15",
+  "test_suite": "tests/test_merge_experiment.py",
+  "report": "docs/structured_output_evaluation.md",
+  "expected_status_by_case": {
+    "discount and delivery fee": "resolvable",
+    "clean two profile fields": "resolvable",
+    "combine username validation rules": "resolvable",
+    "text color": "ambiguous",
+    "normalize/standardize": "insufficient_context"
+  },
+  "runs": [
+    {
+      "prompt_revision": "initial",
+      "scope": "normalize/standardize only",
+      "provenance": "Two fresh single-case requests following the initial full-suite comparison. Initial full-suite outcomes are recorded in the report.",
+      "models": {
+        "gpt-6-luna": {
+          "normalize/standardize": {
+            "response": {
+              "status": "ambiguous",
+              "explanation": "The branches make different, potentially incompatible changes: our code keeps `normalize` and enables clamping, while their code replaces it with `standardize`. The snippets do not establish whether `standardize` supports clamping, whether it replaces normalization, or whether both operations should be applied. Choosing or combining them without that information could change behavior.",
+              "merged_code": null,
+              "options": [
+                {
+                  "description": "Keep our branch if clamping during normalization is the intended change.",
+                  "code": "def prepare_values(values):\n    return normalize(values, clamp=True)"
+                },
+                {
+                  "description": "Keep their branch if standardization is intended to replace normalization.",
+                  "code": "def prepare_values(values):\n    return standardize(values)"
+                }
+              ]
+            }
+          }
+        },
+        "gpt-6.3-astra": {
+          "normalize/standardize": {
+            "response": {
+              "status": "ambiguous",
+              "explanation": "Both branches modify the same function call in different ways. Our branch enables clamping during normalization, while their branch replaces normalization with standardization. It is unclear whether standardization is intended to replace normalization entirely, whether clamping should still apply, or whether standardize supports a clamp parameter. A reliable resolution requires clarification of the intended transformation and the standardize API.",
+              "merged_code": null,
+              "options": [
+                {
+                  "description": "Preserve our change if normalization with clamping is the intended behavior.",
+                  "code": "def prepare_values(values):\n    return normalize(values, clamp=True)"
+                },
+                {
+                  "description": "Preserve their change if standardization is intended to replace normalization and clamping is no longer required.",
+                  "code": "def prepare_values(values):\n    return standardize(values)"
+                },
+                {
+                  "description": "Combine both changes if standardize supports the clamp parameter and clamping is intended to apply during standardization.",
+                  "code": "def prepare_values(values):\n    return standardize(values, clamp=True)"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "prompt_revision": "revised",
+      "scope": "all five fixtures",
+      "provenance": "Five captured live ConflictAnalysis responses and their test outcomes per model.",
+      "models": {
+        "gpt-6-luna": {
+          "text color": {
+            "response": {
+              "status": "ambiguous",
+              "explanation": "Both branches change the same return value from the base: ours selects blue, while theirs selects red. A single call to this function cannot return both colors, and the provided code does not indicate which branch’s intended color should take precedence.",
+              "merged_code": null,
+              "options": [
+                {
+                  "description": "Keep our branch’s color.",
+                  "code": "def text_color():\n    return \"blue\""
+                },
+                {
+                  "description": "Keep their branch’s color.",
+                  "code": "def text_color():\n    return \"red\""
+                }
+              ]
+            },
+            "result": "pass"
+          },
+          "normalize/standardize": {
+            "response": {
+              "status": "insufficient_context",
+              "explanation": "Ours changes the call to `normalize(values, clamp=True)`, while theirs replaces it with `standardize(values)`. The definitions, signatures, and behavior of `normalize` and `standardize` are not provided, so it is not possible to determine whether standardization includes clamping, whether the functions are interchangeable, or whether both operations are needed. Those details are needed to choose a safe merge.",
+              "merged_code": null,
+              "options": []
+            },
+            "result": "pass"
+          },
+          "discount and delivery fee": {
+            "response": {
+              "status": "resolvable",
+              "explanation": "Relative to the base, our branch applies the discount to the subtotal, while their branch adds the delivery fee as shipping. These changes affect separate calculations and can be combined.",
+              "merged_code": "def calculate_price(subtotal, discount=0, delivery_fee=0):\n    price = subtotal * (1 - discount)\n    shipping = delivery_fee\n    return price + shipping",
+              "options": []
+            },
+            "result": "pass"
+          },
+          "clean two profile fields": {
+            "response": {
+              "status": "resolvable",
+              "explanation": "Ours changes the returned name to use name.strip(), while theirs changes the returned city to use city.title(). These changes affect separate fields, so both can be applied without conflict.",
+              "merged_code": "def make_profile(name, city):\n    return {\"name\": name.strip(), \"city\": city.title()}",
+              "options": []
+            },
+            "result": "pass"
+          },
+          "combine username validation rules": {
+            "response": {
+              "status": "resolvable",
+              "explanation": "Ours adds a maximum username length of 20, while theirs requires the username to be alphanumeric. These changes are compatible, so the merged validation enforces both constraints along with the existing minimum length of 3.",
+              "merged_code": "def valid_username(username):\n    return 3 <= len(username) <= 20 and username.isalnum()",
+              "options": []
+            },
+            "result": "pass"
+          }
+        },
+        "gpt-6.3-astra": {
+          "text color": {
+            "response": {
+              "status": "ambiguous",
+              "explanation": "Both branches modify the same return value in text_color(). The base returns \"black\", our branch changes it to \"blue\", and their branch changes it to \"red\". These changes are mutually exclusive because the function returns a single color. The technical context is sufficient, but there is no indication of which color is intended. Resolving the conflict requires a developer or design decision.",
+              "merged_code": null,
+              "options": [
+                {
+                  "description": "Keep our change and return blue.",
+                  "code": "def text_color():\n    return \"blue\""
+                },
+                {
+                  "description": "Keep their change and return red.",
+                  "code": "def text_color():\n    return \"red\""
+                }
+              ]
+            },
+            "result": "pass"
+          },
+          "normalize/standardize": {
+            "response": {
+              "status": "insufficient_context",
+              "explanation": "The base implementation calls normalize(values). Our branch adds clamp=True to normalization, while their branch replaces normalize with standardize. Both branches modify the same operation, and their compatibility cannot be determined without knowing the implementations or interfaces of normalize and standardize. In particular, it is necessary to establish whether standardize supports a clamp parameter, whether it already performs equivalent clamping, and whether clamping is semantically appropriate for standardized values. If standardize supports equivalent clamping, both changes could potentially be preserved with standardize(values, clamp=True). However, assuming that interface or composing the two functions without verifying their behavior could introduce errors or unintended transformations. The function definitions, documentation, or relevant tests are needed to determine a safe resolution.",
+              "merged_code": null,
+              "options": []
+            },
+            "result": "pass"
+          },
+          "discount and delivery fee": {
+            "response": {
+              "status": "resolvable",
+              "explanation": "The base implementation ignores both discount and delivery_fee. Our branch applies the discount to the subtotal, while their branch assigns the delivery fee to shipping. These changes affect independent calculations and can be combined without conflict. The merged implementation applies the discount to the subtotal and then adds the delivery fee, preserving both branches' intended functionality. The function signature and default parameter values remain unchanged, maintaining backward compatibility.",
+              "merged_code": "def calculate_price(subtotal, discount=0, delivery_fee=0):\n    price = subtotal * (1 - discount)\n    shipping = delivery_fee\n    return price + shipping",
+              "options": []
+            },
+            "result": "pass"
+          },
+          "clean two profile fields": {
+            "response": {
+              "status": "resolvable",
+              "explanation": "Our branch removes leading and trailing whitespace from the name using strip(), while their branch converts the city to title case using title(). These changes affect different dictionary values and are independent. Both can be applied without interfering with each other, preserving the function signature and return structure.",
+              "merged_code": "def make_profile(name, city):\n    return {\"name\": name.strip(), \"city\": city.title()}",
+              "options": []
+            },
+            "result": "pass"
+          },
+          "combine username validation rules": {
+            "response": {
+              "status": "resolvable",
+              "explanation": "The base code enforces a minimum username length of 3 characters. Our branch adds a maximum length of 20 characters, while their branch requires the username to contain only alphanumeric characters. These changes are compatible because they introduce independent validation constraints. Combining both conditions with `and` preserves the original minimum length requirement and incorporates both branches' intended functionality.",
+              "merged_code": "def valid_username(username):\n    return 3 <= len(username) <= 20 and username.isalnum()",
+              "options": []
+            },
+            "result": "pass"
+          }
+        }
+      }
+    }
+  ]
+}
