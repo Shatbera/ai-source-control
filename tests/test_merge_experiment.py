@@ -6,7 +6,8 @@ import unittest
 from dotenv import load_dotenv
 from openai import OpenAI
 
-from experiments.basic_merge.merge_experiment import ConflictAnalysis, analyze_conflict
+from experiments.basic_merge.merge_experiment import ConflictAnalysis, ContextRequest, analyze_conflict
+from experiments.context_engineering.context_experiment import CONFLICT, SCENARIOS
 
 MODEL = "gpt-6-luna"
 
@@ -63,20 +64,33 @@ class MergeExperimentTests(unittest.TestCase):
         cls.client = OpenAI(api_key=os.getenv("OPENAI_API_KEY_DEV"))
         cls.addClassCleanup(cls.client.close)
 
-    def assert_analysis(self, status, base, ours, theirs):
-        analysis = analyze_conflict(self.client, MODEL, base, ours, theirs)
+    def assert_analysis(self, status, base, ours, theirs, context=None):
+        analysis = analyze_conflict(self.client, MODEL, base, ours, theirs, context=context)
         self.assertIsInstance(analysis, ConflictAnalysis)
         self.assertTrue(analysis.explanation.strip())
         self.assertEqual(analysis.status, status, analysis.explanation)
+        if status in ("resolvable", "ambiguous"):
+            self.assertEqual(analysis.required_context, [])
+
+        if status == "resolvable":
+            self.assertIsInstance(analysis.merged_code, str)
+            self.assertTrue(parse_python(analysis.merged_code).body)
+        else:
+            self.assertIsNone(analysis.merged_code)
+
+        if status == "ambiguous":
+            self.assertGreaterEqual(len(analysis.options), 2)
+            for option in analysis.options:
+                self.assertTrue(option.description.strip())
+                self.assertTrue(parse_python(option.code).body)
+        else:
+            self.assertEqual(analysis.options, [])
         return analysis
 
     def test_resolvable_baselines(self):
         for name, base, ours, theirs, expected_expressions in RESOLVABLE_CASES:
             with self.subTest(case=name):
                 analysis = self.assert_analysis("resolvable", base, ours, theirs)
-                self.assertIsInstance(analysis.merged_code, str)
-                self.assertTrue(analysis.merged_code.strip())
-                self.assertEqual(analysis.options, [])
 
                 function_name = ast.parse(base).body[0].name
                 functions = {
@@ -98,13 +112,8 @@ class MergeExperimentTests(unittest.TestCase):
             'def text_color():\n    return "blue"',
             'def text_color():\n    return "red"',
         )
-        self.assertIsNone(analysis.merged_code)
-        self.assertGreaterEqual(len(analysis.options), 2)
-
         option_colors = []
         for option in analysis.options:
-            self.assertTrue(option.description.strip())
-            self.assertTrue(option.code.strip())
             option_colors.append({
                 node.value.value for node in ast.walk(parse_python(option.code))
                 if isinstance(node, ast.Return) and isinstance(node.value, ast.Constant)
@@ -115,17 +124,32 @@ class MergeExperimentTests(unittest.TestCase):
             self.assertIn({color}, option_colors)
 
     def test_insufficient_context_normalize_standardize(self):
-        analysis = self.assert_analysis(
-            "insufficient_context",
-            "def prepare_values(values):\n    return normalize(values)",
-            "def prepare_values(values):\n    return normalize(values, clamp=True)",
-            "def prepare_values(values):\n    return standardize(values)",
-        )
-        self.assertIsNone(analysis.merged_code)
-        self.assertEqual(analysis.options, [])
+        analysis = self.assert_analysis("insufficient_context", **CONFLICT)
+        self.assert_normalize_standardize_requests(analysis)
+
+    def assert_normalize_standardize_requests(self, analysis):
         explanation = analysis.explanation.lower()
         self.assertRegex(explanation, r"\b(?:standardize|clamp)\b")
         self.assertRegex(
             explanation,
             r"\b(?:signatures?|contracts?|definitions?|implementations?|semantics|behavior|supports?|accepts?)\b",
         )
+        for request in analysis.required_context:
+            self.assertIsInstance(request, ContextRequest)
+            self.assertRegex(
+                request.reason.lower(),
+                r"\b(?:clamp\w*|transform\w*|behavio[u]r|semantics|equivalen\w*|compatib\w*|output\w*|scal\w*|range)\b",
+                f"Context request for {request.symbol} should explain its relevance.",
+            )
+        self.assertCountEqual(
+            [request.symbol for request in analysis.required_context],
+            ["normalize", "standardize"],
+        )
+
+    def test_context_engineering_scenarios(self):
+        expected_statuses = {"A": "insufficient_context", "B": "resolvable", "C": "ambiguous"}
+        for scenario, _, context in SCENARIOS:
+            with self.subTest(scenario=scenario):
+                analysis = self.assert_analysis(expected_statuses[scenario], **CONFLICT, context=context)
+                if scenario == "A":
+                    self.assert_normalize_standardize_requests(analysis)

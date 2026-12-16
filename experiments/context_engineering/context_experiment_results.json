@@ -1,0 +1,49 @@
+{
+  "model": "gpt-6-luna",
+  "conflict": {
+    "base": "def prepare_values(values):\n    return normalize(values)",
+    "ours": "def prepare_values(values):\n    return normalize(values, clamp=True)",
+    "theirs": "def prepare_values(values):\n    return standardize(values)"
+  },
+  "scenarios": {
+    "A": {
+      "label": "No context",
+      "context": null,
+      "response": {
+        "status": "insufficient_context",
+        "explanation": "Relative to the base, our branch changes the call to `normalize(values, clamp=True)`, while their branch replaces `normalize(values)` with `standardize(values)`. It is unknown whether `standardize` supports clamping, whether it is equivalent to normalization, or whether the two operations can be combined. The definitions and intended behavior of `normalize` and `standardize` are needed to determine a safe merge.",
+        "merged_code": null,
+        "options": []
+      }
+    },
+    "B": {
+      "label": "Compatible context",
+      "context": "def normalize(values, clamp=False):\n    transformed = [v / 100 for v in values]\n    if clamp:\n        return [max(-1, min(1, v)) for v in transformed]\n    return transformed\n\ndef standardize(values, clamp=False):\n    transformed = [(v - 50) / 10 for v in values]\n    if clamp:\n        return [max(-1, min(1, v)) for v in transformed]\n    return transformed",
+      "response": {
+        "status": "resolvable",
+        "explanation": "Ours adds clamping, while theirs switches the transformation from normalize to standardize. The provided definitions show that standardize accepts the same clamp argument, so both changes can be preserved by enabling clamping on the standardized values.",
+        "merged_code": "def prepare_values(values):\n    return standardize(values, clamp=True)",
+        "options": []
+      }
+    },
+    "C": {
+      "label": "Potentially incompatible context",
+      "context": "def normalize(values, clamp=False):\n    transformed = [v / 100 for v in values]\n    if clamp:\n        return [max(-1, min(1, v)) for v in transformed]\n    return transformed\n\ndef standardize(values):\n    transformed = [(v - 50) / 10 for v in values]\n    return transformed",
+      "response": {
+        "status": "ambiguous",
+        "explanation": "The base passes values through `normalize` without clamping. Our branch changes that to `normalize(values, clamp=True)`, which scales each value by 100 and clamps the result to [-1, 1]. Their branch switches to `standardize`, which instead subtracts 50 and divides by 10. The repository context confirms these are distinct transformations, and neither can be combined with the other without introducing an additional, unsupported transformation. The intended behavior for `prepare_values` is not specified, so choosing between them requires product or caller intent.",
+        "merged_code": null,
+        "options": [
+          {
+            "description": "Keep our branch's behavior: scale values by 100 and clamp the results to [-1, 1].",
+            "code": "def prepare_values(values):\n    return normalize(values, clamp=True)"
+          },
+          {
+            "description": "Keep their branch's behavior: standardize values by subtracting 50 and dividing by 10.",
+            "code": "def prepare_values(values):\n    return standardize(values)"
+          }
+        ]
+      }
+    }
+  }
+}
