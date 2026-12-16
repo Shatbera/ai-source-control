@@ -6,7 +6,8 @@ import unittest
 from dotenv import load_dotenv
 from openai import OpenAI
 
-from experiments.basic_merge.merge_experiment import ConflictAnalysis, ContextRequest, analyze_conflict
+from experiments.basic_merge.merge_experiment import analyze_conflict
+from experiments.basic_merge.models import ConflictAnalysis, ContextRequest
 from experiments.context_engineering.context_experiment import CONFLICT, SCENARIOS
 
 MODEL = "gpt-6-luna"

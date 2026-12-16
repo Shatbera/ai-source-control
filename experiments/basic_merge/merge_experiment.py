@@ -1,26 +1,7 @@
-from pydantic import BaseModel
-from typing import Literal
-
-class MergeOption(BaseModel):
-    description: str
-    code: str
+from experiments.basic_merge.models import ConflictAnalysis
 
 
-class ContextRequest(BaseModel):
-    symbol: str
-    reason: str
-
-
-class ConflictAnalysis(BaseModel):
-    status: Literal["resolvable", "ambiguous", "insufficient_context"]
-    explanation: str
-    merged_code: str | None
-    options: list[MergeOption]
-    required_context: list[ContextRequest]
-
-
-
-def analyze_conflict(client, model, base, ours, theirs, context: str | None = None):
+def analyze_conflict(client, model, base, ours, theirs, context: str | None = None) -> ConflictAnalysis:
     context_section = (
         f"Additional repository context:\n{context}"
         if context
@@ -94,4 +75,7 @@ def analyze_conflict(client, model, base, ours, theirs, context: str | None = No
         ],
         response_format=ConflictAnalysis
     )
-    return response.choices[0].message.parsed
+    analysis = response.choices[0].message.parsed
+    if analysis is None:
+        raise RuntimeError("The model did not return a structured conflict analysis.")
+    return analysis
