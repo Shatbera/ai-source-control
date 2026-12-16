@@ -1,0 +1,110 @@
+Two-pass conflict resolution traces · December 16, 2026
+gpt-6-luna · Synthetic normalize/standardize Git fixture
+
+Run 1 · Bare-name lookup
+
+Conflicting file prepare_values.py
+Initial analysis
+{
+  "status": "insufficient_context",
+  "explanation": "Both branches change the same operation in incompatible ways: ours calls `normalize(values, clamp=True)`, while theirs calls `standardize(values)`. The base behavior alone does not establish whether these transformations are alternatives, whether one includes the other, or which output `prepare_values` is required to produce. The available function definitions and caller contract are needed to determine whether the changes can be combined safely.",
+  "merged_code": null,
+  "options": [],
+  "required_context": [
+    {
+      "symbol": "transforms.normalize",
+      "reason": "Its signature and behavior are needed to determine what `clamp=True` does and whether it can be combined with standardization."
+    },
+    {
+      "symbol": "transforms.standardize",
+      "reason": "Its signature and behavior are needed to compare its output with the normalized, clamped output and assess whether the operations can be composed."
+    },
+    {
+      "symbol": "prepare_values` callers or documented output contract",
+      "reason": "The expected output and compatibility requirements determine which transformation `prepare_values` must apply."
+    }
+  ]
+}
+Requested symbols
+transforms.normalize, transforms.standardize, prepare_values` callers or documented output contract
+Retrieved context
+(none)
+Final analysis
+{
+  "status": "insufficient_context",
+  "explanation": "Both branches change the same operation in incompatible ways: ours calls `normalize(values, clamp=True)`, while theirs calls `standardize(values)`. The base behavior alone does not establish whether these transformations are alternatives, whether one includes the other, or which output `prepare_values` is required to produce. The available function definitions and caller contract are needed to determine whether the changes can be combined safely.",
+  "merged_code": null,
+  "options": [],
+  "required_context": [
+    {
+      "symbol": "transforms.normalize",
+      "reason": "Its signature and behavior are needed to determine what `clamp=True` does and whether it can be combined with standardization."
+    },
+    {
+      "symbol": "transforms.standardize",
+      "reason": "Its signature and behavior are needed to compare its output with the normalized, clamped output and assess whether the operations can be composed."
+    },
+    {
+      "symbol": "prepare_values` callers or documented output contract",
+      "reason": "The expected output and compatibility requirements determine which transformation `prepare_values` must apply."
+    }
+  ]
+}
+
+Run 2 · Module-qualified lookup
+
+Conflicting file prepare_values.py
+Initial analysis
+{
+  "status": "insufficient_context",
+  "explanation": "Both branches change the same operation: ours calls `normalize(values, clamp=True)`, while theirs replaces normalization with `standardize(values)`. The changes cannot be safely combined without knowing whether `standardize` is intended to replace or follow normalization, and whether these functions’ signatures and semantics support such a composition.",
+  "merged_code": null,
+  "options": [],
+  "required_context": [
+    {
+      "symbol": "transforms.normalize",
+      "reason": "Its signature and behavior are needed to verify the `clamp=True` call and determine what normalization does."
+    },
+    {
+      "symbol": "transforms.standardize",
+      "reason": "Its signature and behavior are needed to determine whether standardization replaces normalization or can be combined with it."
+    }
+  ]
+}
+Requested symbols
+transforms.normalize, transforms.standardize
+Retrieved context
+File: transforms.py
+Symbol: transforms.normalize
+
+def normalize(values, clamp=False):
+    transformed = [v / 100 for v in values]
+    if clamp:
+        return [max(-1, min(1, v)) for v in transformed]
+    return transformed
+
+File: transforms.py
+Symbol: transforms.standardize
+
+def standardize(values, clamp=False):
+    transformed = [(v - 50) / 10 for v in values]
+    if clamp:
+        return [max(-1, min(1, v)) for v in transformed]
+    return transformed
+Final analysis
+{
+  "status": "ambiguous",
+  "explanation": "Both branches change the transformation in `prepare_values`, but they choose different semantics. Ours clamps normalized values to [-1, 1], while theirs standardizes values by centering at 50 and scaling by 10, without clamping. The provided function definitions make the effects clear, but do not establish which behavior the callers require. These changes cannot be combined without choosing a potentially different transformation, so the intended behavior must be clarified.",
+  "merged_code": null,
+  "options": [
+    {
+      "description": "Keep ours: normalize values and clamp the results to [-1, 1].",
+      "code": "from transforms import normalize, standardize\n\n\ndef prepare_values(values):\n    return normalize(values, clamp=True)"
+    },
+    {
+      "description": "Keep theirs: standardize values without clamping.",
+      "code": "from transforms import normalize, standardize\n\n\ndef prepare_values(values):\n    return standardize(values)"
+    }
+  ],
+  "required_context": []
+}

@@ -101,3 +101,56 @@ Normalize/standardize shows why repository context retrieval is needed. The thre
 ### Evaluation archive
 
 The [response archive](evaluations/2026-12-15-structured-merge-responses.json) contains all ten revised-prompt responses with their test outcomes, plus both complete normalize/standardize replies from the separate initial-prompt reruns. The report records the scores from the original full-suite runs. The archived initial-prompt replies come from the follow-up requests.
+
+## Day 3 · December 16, 2026
+
+### Context engineering and controlled experiments
+
+Context engineering gives the model the evidence it needs for a decision. In a three-way merge, `base`, `ours`, and `theirs` show what changed. Definitions from elsewhere in the repository can establish what a call does, which arguments it accepts, and whether two branch changes can work together. Some decisions still require the developer to clarify the intended behavior.
+
+The controlled experiment held the model (`gpt-6-luna`), system prompt, three conflict versions, and response schema constant. The base called `normalize(values)`, ours added `clamp=True`, and theirs switched to `standardize(values)`. The supplied helpers divide each value by 100 for normalization and compute `(v - 50) / 10` for standardization. When supported and enabled, clamping limits the transformed values to `[-1, 1]`. [Context experiment](../experiments/context_engineering/context_experiment.py)
+
+| Scenario | Context supplied | Observed result |
+| --- | --- | --- |
+| A · No context | `None`, which omits the context section. | `insufficient_context`. The model asked for the helper definitions. |
+| B · Compatible context | Both definitions accept `clamp`, which defaults to `False`. | `resolvable`. The model proposed `standardize(values, clamp=True)`. |
+| C · Potentially incompatible context | The same transformations, with clamping support removed from `standardize`. | `ambiguous`. The model offered one option per branch. Its explanation used “scales each value by 100” to describe a division. |
+
+The complete replies and the exact supplied inputs are recorded together. [Controlled experiment results](../experiments/context_engineering/context_experiment_results.json)
+
+### Structured context requests
+
+`ConflictAnalysis.required_context` is a list of `ContextRequest` objects, each with a `symbol` and a `reason`. An `insufficient_context` response can identify the specific evidence to retrieve. `resolvable` and `ambiguous` responses are expected to leave the list empty. [Response models](../experiments/basic_merge/models.py)
+
+The live `gpt-6-luna` evaluation passed **8/8 cases** after this field was added. The five existing cases and the three context scenarios retained their earlier classifications. The two no-context normalize/standardize cases requested exactly `normalize` and `standardize`, with reasons tied to the transformation and clamping behavior. Every resolvable or ambiguous reply had an empty list, including scenarios B and C. C added a third conditional option that standardizes first and then clamps the values explicitly if bounded output is intended. [All eight structured responses](evaluations/2026-12-16-required-context-responses.json)
+
+### Python AST parsing and symbol retrieval
+
+The repository search walks Python files and uses `ast.parse()` to identify synchronous functions, asynchronous functions, and classes by name. AST line positions recover each definition’s original source, including decorators. The context sent to the model lists each matching definition under its repository-relative file path and requested symbol. The search skips unreadable or unparseable files and treats the source as data. [Symbol search](../experiments/repository_inspection/symbol_search.py)
+
+Bare requests such as `normalize` can return definitions from multiple files. Module-qualified requests such as `transforms.normalize` narrow the search to matching module paths, which keeps an unrelated `normalize` definition out of the result. Requests that consist of prose fall outside this identifier-based lookup.
+
+### Two-pass resolution and Git experiment
+
+`analyze_conflict()` handles one model call using the shared Pydantic models. `resolve_conflict()` coordinates repository lookup and the possible follow-up. [Resolution pipeline](../experiments/resolution_pipeline.py)
+
+1. Analyze the three Git versions without additional context and return the SDK-parsed `ConflictAnalysis`.
+2. If the initial status is `insufficient_context`, look up the requested symbols. Empty requests or an empty search result end the run after the first call.
+3. When the lookup returns definitions, make one follow-up call with those definitions and the original conflict versions. Return the resulting analysis for inspection.
+
+The end-to-end experiment created a real conflict in `prepare_values.py` inside a disposable Git repository. Both helper definitions lived in `transforms.py` and supported clamping. The first live run requested `transforms.normalize` and `transforms.standardize`. The bare-name lookup found neither definition, so the initial `insufficient_context` analysis was the final result for that run.
+
+After adding module-qualified lookup, the experiment retrieved both definitions and made the second call. Luna unexpectedly returned `ambiguous`, with two options that each kept one branch. The helper signatures support the combined call from scenario B. In this run Luna considered the caller’s intended transformation unresolved. The experiment logged the initial analysis, requested symbols, retrieved source, and final analysis without applying or running a proposal. [Git experiment](../experiments/context_engineering/resolution_pipeline_experiment.py) · [Both live traces](evaluations/2026-12-16-two-pass-resolution-traces.txt)
+
+### Edge-case tests and limitations
+
+All **eight offline pipeline tests** passed. They covered the following behavior. [Pipeline tests](../tests/test_resolution_pipeline.py)
+
+- `analyze_conflict()` returns the SDK’s parsed object and raises a clear error when the parsed response is missing.
+- Retrieval collects multiple definitions, including decorated and asynchronous functions. Qualified lookup selects the matching module even when another file contains a same-named function.
+- Empty requests and missing symbols prevent a retry. `resolvable` and `ambiguous` statuses skip retrieval even when the mocked response includes a spurious request.
+- Partial retrieval permits one follow-up call. The Git-backed test verified that both definitions passed to the follow-up call and that the file remained unmerged. The existing eight evaluation cases also passed when replayed offline from their archived responses.
+
+The lookup is a Python definition scan of the working tree. It can return several matches for a bare name, and module-path matching only approximates Python import resolution. Retrieval of call sites, documentation, and definitions from specific Git revisions remains outside this scan. The two-pass design can hand back another `insufficient_context` result if the first retrieval supplies only part of the evidence.
+
+The evaluation uses small synthetic fixtures and one live response per case. Its assertions check response fields and selected AST constructs. Runtime behavior, repeatability, repository-scale retrieval, and the cause of the different classifications in scenario B and the Git experiment remain open questions.
