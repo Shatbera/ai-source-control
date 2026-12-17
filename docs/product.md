@@ -8,7 +8,7 @@ This process can be time-consuming, difficult to understand and prone to acciden
 
 ## Product vision
 
-Build a complete, intelligent Git desktop client that makes source control simpler, safer and more intuitive through AI-powered code understanding.
+Build a complete, production-quality desktop Git client comparable to GitHub Desktop or Fork, with deeply integrated AI. Repository-aware conflict resolution is the first differentiating feature.
 
 Enable developers to resolve conflicts by making decisions about intended functionality rather than manually reconciling conflicting lines of code.
 
@@ -41,20 +41,13 @@ Software developers and development teams using Git for version control.
 
 A complete Git desktop client supporting standard source control operations, intelligent conflict resolution, repository-wide code understanding, semantic conflict detection, automated verification and safe recovery.
 
-## Initial MVP
+## December 25, 2026 milestone
 
-A Python command-line merge engine built on top of Git, capable of:
+Deliver an intermediate, interactive demonstration of repository-aware conflict resolution through a Python CLI built on Git. The workflow retrieves structural, lexical, and semantic evidence, combines it through hybrid RAG, and uses tool calls to investigate a conflict within a context and token budget.
 
-- Detecting unresolved merge conflicts.
-- Extracting base, ours and theirs.
-- Analyzing conflicts using an LLM.
-- Proposing merged code.
-- Explaining the proposed resolution.
-- Identifying ambiguous decisions.
-- Presenting alternative resolutions.
-- Requiring explicit developer approval before applying changes.
+Developers can inspect a proposed diff, review the explanation and any alternatives, see automated verification results, and explicitly approve applying the resolution. The milestone calls for a modular architecture and reproducible evaluation. A minimal desktop interface and visual conflict review can begin if time permits without compromising correctness or evaluation quality. [Milestone scope and roadmap](project_context.md#december-25-2026-milestone)
 
-## Initial non-goals
+## Scope exclusions for the milestone
 
 - Reimplementing Git.
 - Repository hosting.

@@ -42,8 +42,18 @@ def analyze_conflict(client, model, base, ours, theirs, context: str | None = No
     classify it as insufficient_context instead.
 
     When the status is insufficient_context, populate required_context
-    with the specific missing symbols and explain why each is needed.
-    Only request symbols relevant to resolving the conflict.
+    with specific retrieval requests.
+
+    Available request types:
+    - definition: Retrieve a function or class definition by its name.
+    - text_search: Search repository text for identifiers, references,
+      configuration values, or relevant documentation.
+
+    For each request, provide a specific query and explain why the
+    information is needed.
+
+    Request only information relevant to resolving the conflict.
+    Do not invent symbols or assume unavailable implementations.
 
     When the status is resolvable or ambiguous, leave required_context empty.
 

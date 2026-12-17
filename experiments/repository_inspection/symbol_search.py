@@ -45,7 +45,7 @@ def find_symbol_in_repo(repo_path: str | Path, symbol: str) -> list[tuple[str, s
 def retrieve_context(repo_path: str | Path, requests: list[ContextRequest]) -> str:
     sections = []
 
-    for symbol in dict.fromkeys(request.symbol for request in requests):
+    for symbol in dict.fromkeys(request.query for request in requests if request.type == "definition"):
         segments = find_symbol_in_repo(repo_path, symbol)
 
         for file_path, source in segments:

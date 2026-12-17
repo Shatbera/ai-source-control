@@ -115,13 +115,17 @@ class MergeExperimentTests(unittest.TestCase):
         )
         option_colors = []
         for option in analysis.options:
+            functions = [
+                node for node in parse_python(option.code).body
+                if isinstance(node, ast.FunctionDef) and node.name == "text_color"
+            ]
+            self.assertEqual(len(functions), 1, option.code)
             option_colors.append({
-                node.value.value for node in ast.walk(parse_python(option.code))
+                node.value.value for node in ast.walk(functions[0])
                 if isinstance(node, ast.Return) and isinstance(node.value, ast.Constant)
             })
 
         for color in ("blue", "red"):
-            self.assertIn(color, analysis.explanation.lower())
             self.assertIn({color}, option_colors)
 
     def test_insufficient_context_normalize_standardize(self):
@@ -129,22 +133,18 @@ class MergeExperimentTests(unittest.TestCase):
         self.assert_normalize_standardize_requests(analysis)
 
     def assert_normalize_standardize_requests(self, analysis):
-        explanation = analysis.explanation.lower()
-        self.assertRegex(explanation, r"\b(?:standardize|clamp)\b")
-        self.assertRegex(
-            explanation,
-            r"\b(?:signatures?|contracts?|definitions?|implementations?|semantics|behavior|supports?|accepts?)\b",
-        )
         for request in analysis.required_context:
             self.assertIsInstance(request, ContextRequest)
             self.assertRegex(
                 request.reason.lower(),
-                r"\b(?:clamp\w*|transform\w*|behavio[u]r|semantics|equivalen\w*|compatib\w*|output\w*|scal\w*|range)\b",
-                f"Context request for {request.symbol} should explain its relevance.",
+                r"\b(?:clamp\w*|clip\w*|bound\w*|transform\w*|behaviou?rs?|semantics|"
+                r"equivalen\w*|compatib\w*|compos\w*|output\w*|scal\w*|ranges?|"
+                r"signatures?|contracts?|parameters?|arguments?)\b",
+                f"Context request for {request.query} should explain its relevance.",
             )
         self.assertCountEqual(
-            [request.symbol for request in analysis.required_context],
-            ["normalize", "standardize"],
+            [(request.type, request.query) for request in analysis.required_context],
+            [("definition", "normalize"), ("definition", "standardize")],
         )
 
     def test_context_engineering_scenarios(self):

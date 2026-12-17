@@ -1,0 +1,90 @@
+normalize (context_lines=0)
+transforms.py:7:def normalize(values, clamp=False):
+transforms.py:22:    return normalize(values, clamp=True)
+
+normalize (context_lines=3)
+transforms.py-4-UPPER_BOUND = 1
+transforms.py-5-
+transforms.py-6-
+transforms.py:7:def normalize(values, clamp=False):
+transforms.py-8-    transformed = [value / 100 for value in values]
+transforms.py-9-    if clamp:
+transforms.py-10-        return [max(LOWER_BOUND, min(UPPER_BOUND, value)) for value in transformed]
+--
+transforms.py-19-
+transforms.py-20-
+transforms.py-21-def prepare_values(values):
+transforms.py:22:    return normalize(values, clamp=True)
+transforms.py-23-
+transforms.py-24-
+transforms.py-25-DEFAULT_VALUES = [0, 50, 100]
+
+normalize (context_lines=5)
+transforms.py-2-# Clipping applies to transformed values.
+transforms.py-3-LOWER_BOUND = -1
+transforms.py-4-UPPER_BOUND = 1
+transforms.py-5-
+transforms.py-6-
+transforms.py:7:def normalize(values, clamp=False):
+transforms.py-8-    transformed = [value / 100 for value in values]
+transforms.py-9-    if clamp:
+transforms.py-10-        return [max(LOWER_BOUND, min(UPPER_BOUND, value)) for value in transformed]
+transforms.py-11-    return transformed
+transforms.py-12-
+--
+transforms.py-17-        return [max(LOWER_BOUND, min(UPPER_BOUND, value)) for value in transformed]
+transforms.py-18-    return transformed
+transforms.py-19-
+transforms.py-20-
+transforms.py-21-def prepare_values(values):
+transforms.py:22:    return normalize(values, clamp=True)
+transforms.py-23-
+transforms.py-24-
+transforms.py-25-DEFAULT_VALUES = [0, 50, 100]
+
+clamp (context_lines=3)
+transforms.py-4-UPPER_BOUND = 1
+transforms.py-5-
+transforms.py-6-
+transforms.py:7:def normalize(values, clamp=False):
+transforms.py-8-    transformed = [value / 100 for value in values]
+transforms.py:9:    if clamp:
+transforms.py-10-        return [max(LOWER_BOUND, min(UPPER_BOUND, value)) for value in transformed]
+transforms.py-11-    return transformed
+transforms.py-12-
+transforms.py-13-
+transforms.py:14:def standardize(values, clamp=False):
+transforms.py-15-    transformed = [(value - 50) / 10 for value in values]
+transforms.py:16:    if clamp:
+transforms.py-17-        return [max(LOWER_BOUND, min(UPPER_BOUND, value)) for value in transformed]
+transforms.py-18-    return transformed
+transforms.py-19-
+transforms.py-20-
+transforms.py-21-def prepare_values(values):
+transforms.py:22:    return normalize(values, clamp=True)
+transforms.py-23-
+transforms.py-24-
+transforms.py-25-DEFAULT_VALUES = [0, 50, 100]
+
+__missing_merge_search_symbol_7d31__ (context_lines=3)
+''
+
+bounded-output (context_lines=3)
+search-notes.md-1-# Merge playground search fixture
+search-notes.md-2-
+search-notes.md:3:This note records a bounded-output convention.
+search-notes.md-4-Transformed values may be clipped to [-1, 1].
+
+Outside a Git repository
+CalledProcessError (Git exit 128)
+fatal: not a git repository (or any of the parent directories): .git
+
+Unreadable tracked file, zero matches
+CalledProcessError (Git exit 1)
+error: failed to stat 'unreadable-check.txt': Permission denied
+error: failed to stat 'unreadable-check.txt': Permission denied
+
+Unreadable tracked file, matches in another file
+RuntimeError (Git exit 0)
+error: failed to stat 'unreadable-check.txt': Permission denied
+error: failed to stat 'unreadable-check.txt': Permission denied

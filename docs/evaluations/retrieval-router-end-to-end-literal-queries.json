@@ -1,0 +1,274 @@
+{
+  "model": "gpt-6-luna",
+  "scenarios": {
+    "Python definitions": {
+      "path": "conflicts/prepare_python.py",
+      "conflict": {
+        "base": "from src.py_transforms import normalize, standardize\n\ndef prepare_python(values):\n    return normalize(values)\n",
+        "ours": "from src.py_transforms import normalize, standardize\n\ndef prepare_python(values):\n    return normalize(values, clamp=True)\n",
+        "theirs": "from src.py_transforms import normalize, standardize\n\ndef prepare_python(values):\n    return standardize(values)\n"
+      },
+      "expected_evidence": [
+        "File: src/py_transforms.py",
+        "def normalize(",
+        "def standardize("
+      ],
+      "result": "pass",
+      "error": null,
+      "missing_evidence": [],
+      "inference_calls": 2,
+      "initial_analysis": {
+        "status": "insufficient_context",
+        "explanation": "Our branch changes the call to `normalize(values, clamp=True)`, while their branch replaces it with `standardize(values)`. The code alone does not show whether these transformations are compatible, whether `standardize` accepts or applies clamping, or what output `prepare_python` is expected to produce. The transform definitions are needed before deciding whether the changes can be combined safely.",
+        "merged_code": null,
+        "options": [],
+        "required_context": [
+          {
+            "type": "definition",
+            "query": "normalize",
+            "reason": "Determine its behavior, parameters, and whether clamping is supported or compatible with standardization."
+          },
+          {
+            "type": "definition",
+            "query": "standardize",
+            "reason": "Determine its behavior and signature, including whether it overlaps with or composes with normalization."
+          }
+        ]
+      },
+      "retrieved_context": "File: src/py_transforms.py\nSymbol: normalize\n\ndef normalize(values, clamp=False):\n    transformed = [v / 100 for v in values]\n    if clamp:\n        return [max(-1, min(1, v)) for v in transformed]\n    return transformed\n\nFile: src/py_transforms.py\nSymbol: standardize\n\ndef standardize(values, clamp=False):\n    transformed = [(v - 50) / 10 for v in values]\n    if clamp:\n        return [max(-1, min(1, v)) for v in transformed]\n    return transformed",
+      "final_analysis": {
+        "status": "resolvable",
+        "explanation": "Our branch adds clamping, while their branch switches the transformation from normalize to standardize. The provided definitions show that standardize also accepts a clamp parameter, so both changes can be preserved by calling standardize with clamp=True.",
+        "merged_code": "from src.py_transforms import normalize, standardize\n\ndef prepare_python(values):\n    return standardize(values, clamp=True)",
+        "options": [],
+        "required_context": []
+      }
+    },
+    "C# method definitions": {
+      "path": "conflicts/PrepareRating.cs",
+      "conflict": {
+        "base": "namespace Bench;\n\npublic class PrepareRating\n{\n    public double Prepare(double value) => ScoreTransforms.Normalize(value);\n}\n",
+        "ours": "namespace Bench;\n\npublic class PrepareRating\n{\n    public double Prepare(double value) => ScoreTransforms.Normalize(value, clamp: true);\n}\n",
+        "theirs": "namespace Bench;\n\npublic class PrepareRating\n{\n    public double Prepare(double value) => ScoreTransforms.Standardize(value);\n}\n"
+      },
+      "expected_evidence": [
+        "File: src/ScoreHelpers.cs",
+        "double Normalize(",
+        "double Standardize("
+      ],
+      "result": "pass",
+      "error": null,
+      "missing_evidence": [],
+      "inference_calls": 2,
+      "initial_analysis": {
+        "status": "insufficient_context",
+        "explanation": "Ours changes the call to `Normalize` by enabling clamping, while theirs replaces `Normalize` with `Standardize`. These may represent incompatible transformations, or `Standardize` may provide equivalent behavior; the method signatures and implementations are needed to determine whether both changes can be combined safely.",
+        "merged_code": null,
+        "options": [],
+        "required_context": [
+          {
+            "type": "definition",
+            "query": "ScoreTransforms.Normalize",
+            "reason": "Need its signature and behavior to determine what `clamp: true` does and whether it can be combined with the other branch’s change."
+          },
+          {
+            "type": "definition",
+            "query": "ScoreTransforms.Standardize",
+            "reason": "Need its signature and behavior to compare it with `Normalize` and determine whether the branch changes are compatible."
+          }
+        ]
+      },
+      "retrieved_context": "File: src/ScoreHelpers.cs\nSymbol: ScoreTransforms.Normalize\n\npublic static double Normalize(double value, bool clamp = false)\n    {\n        var transformed = value / 100;\n        return clamp ? System.Math.Clamp(transformed, -1, 1) : transformed;\n    }\n\nFile: src/ScoreHelpers.cs\nSymbol: ScoreTransforms.Standardize\n\npublic static double Standardize(double value, bool clamp = false)\n    {\n        var transformed = (value - 50) / 10;\n        return clamp ? System.Math.Clamp(transformed, -1, 1) : transformed;\n    }",
+      "final_analysis": {
+        "status": "resolvable",
+        "explanation": "Our change adds clamping, while their change switches the transformation from Normalize to Standardize. Since Standardize also accepts a clamp parameter, both changes can be preserved by applying standardization with clamping enabled.",
+        "merged_code": "namespace Bench;\n\npublic class PrepareRating\n{\n    public double Prepare(double value) => ScoreTransforms.Standardize(value, clamp: true);\n}",
+        "options": [],
+        "required_context": []
+      }
+    },
+    "Documentation": {
+      "path": "conflicts/invoice.py",
+      "conflict": {
+        "base": "def invoice_precision():\n    # Match INVOICE_ROUNDING as documented in docs/invoice-policy.md.\n    return 2\n",
+        "ours": "def invoice_precision():\n    # Match INVOICE_ROUNDING as documented in docs/invoice-policy.md.\n    return 0\n",
+        "theirs": "def invoice_precision():\n    # Match INVOICE_ROUNDING as documented in docs/invoice-policy.md.\n    return 3\n"
+      },
+      "expected_evidence": [
+        "Search results for",
+        "docs/invoice-policy.md:",
+        "three decimal places"
+      ],
+      "result": "pass",
+      "error": null,
+      "missing_evidence": [],
+      "inference_calls": 2,
+      "initial_analysis": {
+        "status": "insufficient_context",
+        "explanation": "Both branches change the precision from the base value of 2, but they choose incompatible values: ours uses 0 and theirs uses 3. The code says the value should match INVOICE_ROUNDING in the invoice policy documentation, so that documentation is needed to determine the intended resolution.",
+        "merged_code": null,
+        "options": [],
+        "required_context": [
+          {
+            "type": "text_search",
+            "query": "INVOICE_ROUNDING",
+            "reason": "Retrieve the documented invoice rounding policy to determine whether the precision should be 0, 3, or another value."
+          }
+        ]
+      },
+      "retrieved_context": "Search results for 'INVOICE_ROUNDING':\ndocs/invoice-policy.md:1:# INVOICE_ROUNDING\ndocs/invoice-policy.md-2-\ndocs/invoice-policy.md-3-This is docs/invoice-policy.md. `invoice_precision()` returns three decimal places for settlement.",
+      "final_analysis": {
+        "status": "resolvable",
+        "explanation": "Both branches change the precision value, so their edits cannot be combined. The repository documentation resolves the conflict: it specifies that invoice_precision() returns three decimal places for settlement. Use the value from theirs; the value from ours does not match the documented policy.",
+        "merged_code": "def invoice_precision():\n    # Match INVOICE_ROUNDING as documented in docs/invoice-policy.md.\n    return 3",
+        "options": [],
+        "required_context": []
+      }
+    },
+    "Callers": {
+      "path": "conflicts/notice.py",
+      "conflict": {
+        "base": "def format_notice(message):\n    # Preserve the return contract expected by the existing format_notice callers.\n    return message\n",
+        "ours": "def format_notice(message):\n    # Preserve the return contract expected by the existing format_notice callers.\n    return {\"message\": message}\n",
+        "theirs": "def format_notice(message):\n    # Preserve the return contract expected by the existing format_notice callers.\n    return message + \"\\n\"\n"
+      },
+      "expected_evidence": [
+        "Search results for",
+        "src/mail_delivery.py:",
+        "format_notice(message).encode(\"utf-8\")"
+      ],
+      "result": "pass",
+      "error": null,
+      "missing_evidence": [],
+      "inference_calls": 2,
+      "initial_analysis": {
+        "status": "insufficient_context",
+        "explanation": "Both branches change the return value incompatibly: ours returns a dictionary, while theirs appends a newline to the original message. The base comment says to preserve the callers’ return contract, but does not specify what that contract is. Caller usages or tests are needed to determine whether either change is compatible; combining both would invent a new return format.",
+        "merged_code": null,
+        "options": [],
+        "required_context": [
+          {
+            "type": "text_search",
+            "query": "format_notice",
+            "reason": "Find callers, tests, and documentation that establish the expected return type and formatting behavior, so the changes can be evaluated against the actual contract."
+          }
+        ]
+      },
+      "retrieved_context": "Search results for 'format_notice':\nsrc/mail_delivery.py:1:from conflicts.notice import format_notice\nsrc/mail_delivery.py-2-\nsrc/mail_delivery.py-3-\nsrc/mail_delivery.py-4-def mail_bytes(message):\nsrc/mail_delivery.py:5:    return format_notice(message).encode(\"utf-8\")",
+      "final_analysis": {
+        "status": "ambiguous",
+        "explanation": "The branches make incompatible return-type changes: ours returns a dictionary, while theirs returns a string with a trailing newline. The repository caller invokes `.encode(\"utf-8\")` on the result, so the dictionary change would break that caller. Preserving the existing string contract favors theirs, but adopting ours would require an intentional API change and corresponding caller updates. The intended API direction is not established, so no merged code is selected.",
+        "merged_code": null,
+        "options": [
+          {
+            "description": "Preserve the existing string return contract and apply their newline change. This is compatible with the shown mail_delivery caller.",
+            "code": "def format_notice(message):\n    # Preserve the return contract expected by the existing format_notice callers.\n    return message + \"\\n\""
+          },
+          {
+            "description": "Adopt the dictionary return contract from our branch. This requires updating mail_delivery and any other callers to handle the dictionary before encoding.",
+            "code": "def format_notice(message):\n    # Preserve the return contract expected by the existing format_notice callers.\n    return {\"message\": message}"
+          }
+        ],
+        "required_context": []
+      }
+    },
+    "Definitions and documentation": {
+      "path": "conflicts/dispatch.py",
+      "conflict": {
+        "base": "from src.routing_helpers import assemble_route, render_route\n\ndef dispatch_route(target):\n    # Follow ROUTE_WIRE_CONTRACT in docs/route-output.md for the required output.\n    return assemble_route(target)\n",
+        "ours": "from src.routing_helpers import assemble_route, render_route\n\ndef dispatch_route(target):\n    # Follow ROUTE_WIRE_CONTRACT in docs/route-output.md for the required output.\n    return assemble_route(target, include_timeout=True)\n",
+        "theirs": "from src.routing_helpers import assemble_route, render_route\n\ndef dispatch_route(target):\n    # Follow ROUTE_WIRE_CONTRACT in docs/route-output.md for the required output.\n    return render_route(target)\n"
+      },
+      "expected_evidence": [
+        "File: src/routing_helpers.py",
+        "Search results for",
+        "docs/route-output.md:"
+      ],
+      "result": "pass",
+      "error": null,
+      "missing_evidence": [],
+      "inference_calls": 2,
+      "initial_analysis": {
+        "status": "insufficient_context",
+        "explanation": "Ours changes the call to `assemble_route(target, include_timeout=True)`, while theirs replaces it with `render_route(target)`. Whether these changes can be combined depends on the helpers’ signatures, behavior, and the output required by the route wire contract. The supplied code does not establish whether `render_route` performs assembly, whether it accepts timeout settings, or whether the timeout is required by the contract.",
+        "merged_code": null,
+        "options": [],
+        "required_context": [
+          {
+            "type": "definition",
+            "query": "assemble_route",
+            "reason": "Need its signature and behavior to determine whether the `include_timeout=True` change is supported and how it relates to rendering."
+          },
+          {
+            "type": "definition",
+            "query": "render_route",
+            "reason": "Need its signature and behavior to determine whether calling it can replace or combine with route assembly and timeout inclusion."
+          },
+          {
+            "type": "text_search",
+            "query": "ROUTE_WIRE_CONTRACT",
+            "reason": "Need the documented output requirements to determine which helper call and timeout behavior satisfy the contract."
+          }
+        ]
+      },
+      "retrieved_context": "File: src/routing_helpers.py\nSymbol: assemble_route\n\ndef assemble_route(target, include_timeout=False):\n    data = {\"target\": target}\n    if include_timeout:\n        data[\"timeout\"] = 30\n    return data\n\nFile: src/routing_helpers.py\nSymbol: render_route\n\ndef render_route(target, include_timeout=False):\n    return json.dumps(assemble_route(target, include_timeout=include_timeout))\n\nSearch results for 'ROUTE_WIRE_CONTRACT':\ndocs/route-output.md:1:# ROUTE_WIRE_CONTRACT\ndocs/route-output.md-2-\ndocs/route-output.md-3-This is docs/route-output.md. `dispatch_route` returns a JSON string for the wire. Serialize the timeout when route metadata includes it.",
+      "final_analysis": {
+        "status": "resolvable",
+        "explanation": "Ours adds the timeout to the assembled route, while theirs switches the result to the JSON string required by ROUTE_WIRE_CONTRACT. `render_route` accepts `include_timeout`, so both changes can be preserved by enabling the timeout when rendering.",
+        "merged_code": "from src.routing_helpers import assemble_route, render_route\n\ndef dispatch_route(target):\n    # Follow ROUTE_WIRE_CONTRACT in docs/route-output.md for the required output.\n    return render_route(target, include_timeout=True)",
+        "options": [],
+        "required_context": []
+      }
+    },
+    "Missing context": {
+      "path": "conflicts/vendor.py",
+      "conflict": {
+        "base": "from unavailable_vendor import remote_encode, remote_pack\n\ndef format_remote(value):\n    return remote_encode(value)\n",
+        "ours": "from unavailable_vendor import remote_encode, remote_pack\n\ndef format_remote(value):\n    return remote_encode(value, mode=\"safe\")\n",
+        "theirs": "from unavailable_vendor import remote_encode, remote_pack\n\ndef format_remote(value):\n    return remote_pack(value)\n"
+      },
+      "expected_evidence": [],
+      "result": "pass",
+      "error": null,
+      "missing_evidence": [],
+      "inference_calls": 1,
+      "initial_analysis": {
+        "status": "insufficient_context",
+        "explanation": "Both branches replace the same operation with different calls: ours requests safe-mode encoding, while theirs packs the value. The base code imports both functions, but their definitions and behavior are unavailable, so it is not possible to determine whether these changes are compatible or whether one call should replace or wrap the other.",
+        "merged_code": null,
+        "options": [],
+        "required_context": [
+          {
+            "type": "definition",
+            "query": "remote_encode",
+            "reason": "Need to know its supported arguments, return type, and whether safe-mode encoding can be composed with packing."
+          },
+          {
+            "type": "definition",
+            "query": "remote_pack",
+            "reason": "Need to know what packing does, its input and return types, and whether it replaces or depends on encoding."
+          }
+        ]
+      },
+      "retrieved_context": null,
+      "final_analysis": {
+        "status": "insufficient_context",
+        "explanation": "Both branches replace the same operation with different calls: ours requests safe-mode encoding, while theirs packs the value. The base code imports both functions, but their definitions and behavior are unavailable, so it is not possible to determine whether these changes are compatible or whether one call should replace or wrap the other.",
+        "merged_code": null,
+        "options": [],
+        "required_context": [
+          {
+            "type": "definition",
+            "query": "remote_encode",
+            "reason": "Need to know its supported arguments, return type, and whether safe-mode encoding can be composed with packing."
+          },
+          {
+            "type": "definition",
+            "query": "remote_pack",
+            "reason": "Need to know what packing does, its input and return types, and whether it replaces or depends on encoding."
+          }
+        ]
+      }
+    }
+  }
+}

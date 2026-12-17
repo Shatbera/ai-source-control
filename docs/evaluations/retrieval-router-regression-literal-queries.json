@@ -1,0 +1,174 @@
+{
+  "model": "gpt-6-luna",
+  "suite": "tests/test_merge_experiment.py",
+  "cases": {
+    "text color": {
+      "conflict": {
+        "base": "def text_color():\n    return \"black\"",
+        "ours": "def text_color():\n    return \"blue\"",
+        "theirs": "def text_color():\n    return \"red\""
+      },
+      "supplied_context": null,
+      "result": "pass",
+      "response": {
+        "status": "ambiguous",
+        "explanation": "Both branches change the same return value from the base value \"black\": ours chooses \"blue\" and theirs chooses \"red\". These choices are incompatible, and the code provides no basis for deciding which color is intended.",
+        "merged_code": null,
+        "options": [
+          {
+            "description": "Keep our branch's color.",
+            "code": "def text_color():\n    return \"blue\""
+          },
+          {
+            "description": "Keep their branch's color.",
+            "code": "def text_color():\n    return \"red\""
+          }
+        ],
+        "required_context": []
+      }
+    },
+    "context A": {
+      "conflict": {
+        "base": "def prepare_values(values):\n    return normalize(values)",
+        "ours": "def prepare_values(values):\n    return normalize(values, clamp=True)",
+        "theirs": "def prepare_values(values):\n    return standardize(values)"
+      },
+      "supplied_context": null,
+      "result": "pass",
+      "response": {
+        "status": "insufficient_context",
+        "explanation": "Our branch changes the call to `normalize` by enabling `clamp=True`, while their branch replaces `normalize` with `standardize`. Whether these changes can be combined safely depends on the functions’ definitions, accepted arguments, and behavior; the snippet does not establish whether `standardize` supports clamping or whether it is intended to replace normalization.",
+        "merged_code": null,
+        "options": [],
+        "required_context": [
+          {
+            "type": "definition",
+            "query": "normalize",
+            "reason": "Determine its signature and the behavior enabled by `clamp=True`, and whether that behavior can be preserved when using `standardize`."
+          },
+          {
+            "type": "definition",
+            "query": "standardize",
+            "reason": "Determine its signature and behavior, including whether it supports clamping or is compatible with the change made in our branch."
+          }
+        ]
+      }
+    },
+    "context B": {
+      "conflict": {
+        "base": "def prepare_values(values):\n    return normalize(values)",
+        "ours": "def prepare_values(values):\n    return normalize(values, clamp=True)",
+        "theirs": "def prepare_values(values):\n    return standardize(values)"
+      },
+      "supplied_context": "def normalize(values, clamp=False):\n    transformed = [v / 100 for v in values]\n    if clamp:\n        return [max(-1, min(1, v)) for v in transformed]\n    return transformed\n\ndef standardize(values, clamp=False):\n    transformed = [(v - 50) / 10 for v in values]\n    if clamp:\n        return [max(-1, min(1, v)) for v in transformed]\n    return transformed",
+      "result": "pass",
+      "response": {
+        "status": "resolvable",
+        "explanation": "Ours enables clamping, while theirs changes the transformation from normalize to standardize. The repository context shows that standardize accepts a clamp argument, so both changes can be preserved by calling standardize with clamp=True.",
+        "merged_code": "def prepare_values(values):\n    return standardize(values, clamp=True)",
+        "options": [],
+        "required_context": []
+      }
+    },
+    "context C": {
+      "conflict": {
+        "base": "def prepare_values(values):\n    return normalize(values)",
+        "ours": "def prepare_values(values):\n    return normalize(values, clamp=True)",
+        "theirs": "def prepare_values(values):\n    return standardize(values)"
+      },
+      "supplied_context": "def normalize(values, clamp=False):\n    transformed = [v / 100 for v in values]\n    if clamp:\n        return [max(-1, min(1, v)) for v in transformed]\n    return transformed\n\ndef standardize(values):\n    transformed = [(v - 50) / 10 for v in values]\n    return transformed",
+      "result": "pass",
+      "response": {
+        "status": "ambiguous",
+        "explanation": "The base calls normalize(values) without clamping. Our branch changes this to normalize(values, clamp=True), which scales values by 1/100 and clamps the results to [-1, 1]. Their branch replaces that behavior with standardize(values), which transforms values using (v - 50) / 10. The provided definitions make the effects clear, but the two branches select different, incompatible transformations. The intended transformation cannot be inferred from the code, so choosing one or combining them would impose an unsupported product decision.",
+        "merged_code": null,
+        "options": [
+          {
+            "description": "Keep our branch's scaling and clamping behavior.",
+            "code": "def prepare_values(values):\n    return normalize(values, clamp=True)"
+          },
+          {
+            "description": "Use their branch's standardization behavior.",
+            "code": "def prepare_values(values):\n    return standardize(values)"
+          }
+        ],
+        "required_context": []
+      }
+    },
+    "normalize/standardize": {
+      "conflict": {
+        "base": "def prepare_values(values):\n    return normalize(values)",
+        "ours": "def prepare_values(values):\n    return normalize(values, clamp=True)",
+        "theirs": "def prepare_values(values):\n    return standardize(values)"
+      },
+      "supplied_context": null,
+      "result": "pass",
+      "response": {
+        "status": "insufficient_context",
+        "explanation": "Ours changes the call to `normalize(values, clamp=True)`, while theirs replaces `normalize` with `standardize`. Whether these changes can be combined depends on the functions’ definitions and behavior: in particular, whether `standardize` accepts a `clamp` argument or performs equivalent clamping. Without that information, a safe resolution cannot be determined.",
+        "merged_code": null,
+        "options": [],
+        "required_context": [
+          {
+            "type": "definition",
+            "query": "normalize",
+            "reason": "Determine whether `normalize` supports the `clamp` argument and what behavior ours adds."
+          },
+          {
+            "type": "definition",
+            "query": "standardize",
+            "reason": "Determine whether `standardize` is compatible with the clamping behavior or accepts an equivalent argument."
+          }
+        ]
+      }
+    },
+    "discount and delivery fee": {
+      "conflict": {
+        "base": "def calculate_price(subtotal, discount=0, delivery_fee=0):\n    price = subtotal\n    shipping = 0\n    return price + shipping",
+        "ours": "def calculate_price(subtotal, discount=0, delivery_fee=0):\n    price = subtotal * (1 - discount)\n    shipping = 0\n    return price + shipping",
+        "theirs": "def calculate_price(subtotal, discount=0, delivery_fee=0):\n    price = subtotal\n    shipping = delivery_fee\n    return price + shipping"
+      },
+      "supplied_context": null,
+      "result": "pass",
+      "response": {
+        "status": "resolvable",
+        "explanation": "Ours applies the discount to the subtotal, while theirs adds the delivery fee. These changes affect separate parts of the calculation and can be combined: calculate the discounted price, set shipping to the delivery fee, and return their sum.",
+        "merged_code": "def calculate_price(subtotal, discount=0, delivery_fee=0):\n    price = subtotal * (1 - discount)\n    shipping = delivery_fee\n    return price + shipping",
+        "options": [],
+        "required_context": []
+      }
+    },
+    "clean two profile fields": {
+      "conflict": {
+        "base": "def make_profile(name, city):\n    return {\"name\": name, \"city\": city}",
+        "ours": "def make_profile(name, city):\n    return {\"name\": name.strip(), \"city\": city}",
+        "theirs": "def make_profile(name, city):\n    return {\"name\": name, \"city\": city.title()}"
+      },
+      "supplied_context": null,
+      "result": "pass",
+      "response": {
+        "status": "resolvable",
+        "explanation": "Ours trims whitespace from the name, while theirs title-cases the city. These changes affect separate fields and can be combined without conflict.",
+        "merged_code": "def make_profile(name, city):\n    return {\"name\": name.strip(), \"city\": city.title()}",
+        "options": [],
+        "required_context": []
+      }
+    },
+    "combine username validation rules": {
+      "conflict": {
+        "base": "def valid_username(username):\n    return len(username) >= 3",
+        "ours": "def valid_username(username):\n    return 3 <= len(username) <= 20",
+        "theirs": "def valid_username(username):\n    return len(username) >= 3 and username.isalnum()"
+      },
+      "supplied_context": null,
+      "result": "pass",
+      "response": {
+        "status": "resolvable",
+        "explanation": "Ours adds a maximum username length of 20; theirs requires the username to be alphanumeric. These changes are compatible, so the merged validation enforces both while retaining the base minimum length of 3.",
+        "merged_code": "def valid_username(username):\n    return 3 <= len(username) <= 20 and username.isalnum()",
+        "options": [],
+        "required_context": []
+      }
+    }
+  }
+}

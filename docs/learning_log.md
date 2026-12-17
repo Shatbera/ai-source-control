@@ -154,3 +154,41 @@ All **eight offline pipeline tests** passed. They covered the following behavior
 The lookup is a Python definition scan of the working tree. It can return several matches for a bare name, and module-path matching only approximates Python import resolution. Retrieval of call sites, documentation, and definitions from specific Git revisions remains outside this scan. The two-pass design can hand back another `insufficient_context` result if the first retrieval supplies only part of the evidence.
 
 The evaluation uses small synthetic fixtures and one live response per case. Its assertions check response fields and selected AST constructs. Runtime behavior, repeatability, repository-scale retrieval, and the cause of the different classifications in scenario B and the Git experiment remain open questions.
+
+## Day 4 · December 17, 2026
+
+### Lexical and structural retrieval
+
+- `git grep` searches tracked working-tree files for literal text. Matching file paths, line numbers, and a configurable context window make identifiers, callers, configuration, and documentation inspectable across file types. The playground test showed the same `normalize` hits with 0, 3, and 5 lines of context, five `clamp` hits, and a hit in tracked Markdown. A clean miss returned an empty string. Git diagnostics from an unreadable file surfaced even when Git returned matches elsewhere. [Search transcript](evaluations/2026-12-17-git-grep-search-outputs.txt)
+- The symbol index reads and parses each unique tracked source file once per build. Python AST extraction records functions and classes with their original definitions. Tree-sitter records C# class and method declarations, including nested classes and overloads. The index retains duplicate matches with their file paths and supports qualified Python module and C# type names. The repeated Python AST scan remains an experimental baseline. [Index implementation](../experiments/repository_inspection/symbol_index.py)
+
+### Index benchmark
+
+Five warm-cache trials compared repeated scans with an in-memory index on the same tracked Python files and query workloads. Both approaches returned identical paths and source snippets for the tested unique symbols, duplicate names, and missing names. Indexed totals include construction in every trial. [Benchmark runner](../experiments/repository_inspection/benchmark_symbol_index.py) · [Raw results](evaluations/symbol-index-benchmark.json)
+
+| Synthetic Python files | Median build | Median scan time for 100 queries | Median index time for build and 100 queries | Speedup |
+| ---: | ---: | ---: | ---: | ---: |
+| 10 | 12.54 ms | 130.17 ms | 12.54 ms | 10.4× |
+| 100 | 23.14 ms | 1.01 s | 23.15 ms | 43.8× |
+| 1,000 | 106.14 ms | 8.45 s | 106.15 ms | **79.6×** |
+
+Indexing paid off for repeated queries in these runs. A single lookup cost less with a scan once index construction was included. The timing covers local retrieval. Peak memory figures in the archive measure Python allocations separately from timing.
+
+### Retrieval router and live evaluation
+
+`ContextRequest` now carries `type`, `query`, and `reason`. The router sends `definition` requests to a shared repository index and `text_search` requests to literal Git grep. The pipeline first analyzes the three Git versions, then retrieves context for `insufficient_context` requests. It makes one follow-up call when retrieval returns evidence. The current conflict file is excluded from that retrieval because its three versions are already part of the prompt. [Router](../experiments/repository_inspection/retrieval_router.py) · [Pipeline](../experiments/resolution_pipeline.py)
+
+In the initial live run, three text-dependent scenarios missed expected evidence because Luna put natural-language search instructions in `query`. Git grep looked for those sentences verbatim. The response schema clarified that `query` holds one exact symbol or literal search phrase and that `reason` carries the explanation. With that guidance and conflict-file exclusion, the end-to-end run passed **6/6** scenarios. Python definitions, C# methods, docs, caller references, and mixed requests all retrieved the expected evidence. The caller case stayed `ambiguous`, and the unmatched case stopped after one call. [Initial run](evaluations/retrieval-router-end-to-end.json) · [Passing run](evaluations/retrieval-router-end-to-end-literal-queries.json)
+
+### Regression assertion review
+
+The initial regression run recorded **6/8**. One explanation described the color conflict without naming the colors, and a technically relevant request used the American spelling `behavior`, which the original `behavio[u]r` pattern excluded. The tests now require blue and red to be returned by the proposed `text_color()` implementations and use structured definition requests to verify the missing helpers. Explanations still need content. Request reasons must remain relevant and may use either `behavior` or `behaviour`.
+
+Both archived regression runs replayed **8/8** with the reviewed assertions. Negative checks confirmed that irrelevant reasons, wrong symbols, and a correct color returned only by an unrelated function still fail. All **16 offline tests** passed, and the fresh live regression also passed **8/8**. [Initial regression responses](evaluations/retrieval-router-regression.json) · [Passing router regression](evaluations/retrieval-router-regression-literal-queries.json) · [Final Day 4 regression](evaluations/2026-12-17-day-4-regression.json)
+
+### Remaining limitations
+
+- Retrieval reads the working tree. The three conflict versions come from Git’s index stages, and supporting definitions and text still come from the checked-out files. A symbol that exists only in another revision can be missed.
+- Structural extraction currently covers Python functions and classes and C# classes and methods. Lexical search reaches other tracked text, with literal matching and limited ability to infer which references establish a contract.
+- Orchestration is fixed at two inference calls. A second analysis can request more evidence or stay ambiguous, leaving that decision for the developer.
+- Evaluations inspect structured responses and selected source constructs. Generated proposals remain unverified at runtime. The small synthetic dataset and single live responses per case in each run leave repeatability and real-repository coverage open.

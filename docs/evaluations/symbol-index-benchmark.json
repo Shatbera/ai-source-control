@@ -1,0 +1,418 @@
+{
+  "python": "3.12.12",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "repeats": 5,
+  "timing": "Warm-cache wall-clock medians. Indexed totals sum build and lookup within each trial.",
+  "memory": "Peak Python allocations measured separately with tracemalloc during each 100-query workload.",
+  "results": [
+    {
+      "file_count": 10,
+      "correctness": {
+        "distinct_queries_checked": 18,
+        "match_counts": {
+          "shared_transform": 20,
+          "SharedRecord": 10,
+          "missing_symbol": 0
+        },
+        "passed": true
+      },
+      "median_build_ns": 12535833,
+      "median_workloads": {
+        "1": {
+          "scan_ns": 1351958,
+          "lookup_ns": 708,
+          "indexed_total_ns": 12536541
+        },
+        "10": {
+          "scan_ns": 11900166,
+          "lookup_ns": 1875,
+          "indexed_total_ns": 12537875
+        },
+        "100": {
+          "scan_ns": 130171875,
+          "lookup_ns": 7417,
+          "indexed_total_ns": 12543250
+        }
+      },
+      "peak_python_bytes": {
+        "scan_100": 90450,
+        "build_and_lookup_100": 97305
+      },
+      "trials": [
+        {
+          "build_ns": 12545209,
+          "workloads": {
+            "1": {
+              "scan_ns": 1421792,
+              "lookup_ns": 875,
+              "indexed_total_ns": 12546084
+            },
+            "10": {
+              "scan_ns": 13030459,
+              "lookup_ns": 1750,
+              "indexed_total_ns": 12546959
+            },
+            "100": {
+              "scan_ns": 133758042,
+              "lookup_ns": 8042,
+              "indexed_total_ns": 12553251
+            }
+          }
+        },
+        {
+          "build_ns": 12260042,
+          "workloads": {
+            "1": {
+              "scan_ns": 1351958,
+              "lookup_ns": 708,
+              "indexed_total_ns": 12260750
+            },
+            "10": {
+              "scan_ns": 11317167,
+              "lookup_ns": 1291,
+              "indexed_total_ns": 12261333
+            },
+            "100": {
+              "scan_ns": 115768583,
+              "lookup_ns": 7750,
+              "indexed_total_ns": 12267792
+            }
+          }
+        },
+        {
+          "build_ns": 12227959,
+          "workloads": {
+            "1": {
+              "scan_ns": 1222041,
+              "lookup_ns": 541,
+              "indexed_total_ns": 12228500
+            },
+            "10": {
+              "scan_ns": 11650375,
+              "lookup_ns": 1875,
+              "indexed_total_ns": 12229834
+            },
+            "100": {
+              "scan_ns": 118698625,
+              "lookup_ns": 5875,
+              "indexed_total_ns": 12233834
+            }
+          }
+        },
+        {
+          "build_ns": 12535833,
+          "workloads": {
+            "1": {
+              "scan_ns": 1267500,
+              "lookup_ns": 708,
+              "indexed_total_ns": 12536541
+            },
+            "10": {
+              "scan_ns": 11900166,
+              "lookup_ns": 2042,
+              "indexed_total_ns": 12537875
+            },
+            "100": {
+              "scan_ns": 139738291,
+              "lookup_ns": 7417,
+              "indexed_total_ns": 12543250
+            }
+          }
+        },
+        {
+          "build_ns": 14093209,
+          "workloads": {
+            "1": {
+              "scan_ns": 1781791,
+              "lookup_ns": 834,
+              "indexed_total_ns": 14094043
+            },
+            "10": {
+              "scan_ns": 14334708,
+              "lookup_ns": 2041,
+              "indexed_total_ns": 14095250
+            },
+            "100": {
+              "scan_ns": 130171875,
+              "lookup_ns": 6250,
+              "indexed_total_ns": 14099459
+            }
+          }
+        }
+      ]
+    },
+    {
+      "file_count": 100,
+      "correctness": {
+        "distinct_queries_checked": 53,
+        "match_counts": {
+          "shared_transform": 200,
+          "SharedRecord": 100,
+          "missing_symbol": 0
+        },
+        "passed": true
+      },
+      "median_build_ns": 23138125,
+      "median_workloads": {
+        "1": {
+          "scan_ns": 10273209,
+          "lookup_ns": 1125,
+          "indexed_total_ns": 23139000
+        },
+        "10": {
+          "scan_ns": 98066500,
+          "lookup_ns": 2250,
+          "indexed_total_ns": 23140875
+        },
+        "100": {
+          "scan_ns": 1014078541,
+          "lookup_ns": 9708,
+          "indexed_total_ns": 23147917
+        }
+      },
+      "peak_python_bytes": {
+        "scan_100": 242234,
+        "build_and_lookup_100": 243281
+      },
+      "trials": [
+        {
+          "build_ns": 23138125,
+          "workloads": {
+            "1": {
+              "scan_ns": 9914083,
+              "lookup_ns": 875,
+              "indexed_total_ns": 23139000
+            },
+            "10": {
+              "scan_ns": 107216958,
+              "lookup_ns": 2750,
+              "indexed_total_ns": 23140875
+            },
+            "100": {
+              "scan_ns": 988697959,
+              "lookup_ns": 9792,
+              "indexed_total_ns": 23147917
+            }
+          }
+        },
+        {
+          "build_ns": 21471042,
+          "workloads": {
+            "1": {
+              "scan_ns": 10518083,
+              "lookup_ns": 1292,
+              "indexed_total_ns": 21472334
+            },
+            "10": {
+              "scan_ns": 99489584,
+              "lookup_ns": 3500,
+              "indexed_total_ns": 21474542
+            },
+            "100": {
+              "scan_ns": 1014078541,
+              "lookup_ns": 8875,
+              "indexed_total_ns": 21479917
+            }
+          }
+        },
+        {
+          "build_ns": 22096459,
+          "workloads": {
+            "1": {
+              "scan_ns": 9872291,
+              "lookup_ns": 1125,
+              "indexed_total_ns": 22097584
+            },
+            "10": {
+              "scan_ns": 94413750,
+              "lookup_ns": 2000,
+              "indexed_total_ns": 22098459
+            },
+            "100": {
+              "scan_ns": 965516333,
+              "lookup_ns": 8500,
+              "indexed_total_ns": 22104959
+            }
+          }
+        },
+        {
+          "build_ns": 23905750,
+          "workloads": {
+            "1": {
+              "scan_ns": 10273209,
+              "lookup_ns": 1542,
+              "indexed_total_ns": 23907292
+            },
+            "10": {
+              "scan_ns": 94083459,
+              "lookup_ns": 2250,
+              "indexed_total_ns": 23908000
+            },
+            "100": {
+              "scan_ns": 1048438542,
+              "lookup_ns": 10542,
+              "indexed_total_ns": 23916292
+            }
+          }
+        },
+        {
+          "build_ns": 60182000,
+          "workloads": {
+            "1": {
+              "scan_ns": 10546333,
+              "lookup_ns": 1125,
+              "indexed_total_ns": 60183125
+            },
+            "10": {
+              "scan_ns": 98066500,
+              "lookup_ns": 1959,
+              "indexed_total_ns": 60183959
+            },
+            "100": {
+              "scan_ns": 1037463250,
+              "lookup_ns": 9708,
+              "indexed_total_ns": 60191708
+            }
+          }
+        }
+      ]
+    },
+    {
+      "file_count": 1000,
+      "correctness": {
+        "distinct_queries_checked": 53,
+        "match_counts": {
+          "shared_transform": 2000,
+          "SharedRecord": 1000,
+          "missing_symbol": 0
+        },
+        "passed": true
+      },
+      "median_build_ns": 106136667,
+      "median_workloads": {
+        "1": {
+          "scan_ns": 84589750,
+          "lookup_ns": 1625,
+          "indexed_total_ns": 106138292
+        },
+        "10": {
+          "scan_ns": 845751958,
+          "lookup_ns": 3750,
+          "indexed_total_ns": 106140375
+        },
+        "100": {
+          "scan_ns": 8454473625,
+          "lookup_ns": 19500,
+          "indexed_total_ns": 106154583
+        }
+      },
+      "peak_python_bytes": {
+        "scan_100": 3245255,
+        "build_and_lookup_100": 1732602
+      },
+      "trials": [
+        {
+          "build_ns": 108327084,
+          "workloads": {
+            "1": {
+              "scan_ns": 84589750,
+              "lookup_ns": 1500,
+              "indexed_total_ns": 108328584
+            },
+            "10": {
+              "scan_ns": 892566625,
+              "lookup_ns": 5417,
+              "indexed_total_ns": 108332501
+            },
+            "100": {
+              "scan_ns": 11221962958,
+              "lookup_ns": 25875,
+              "indexed_total_ns": 108352959
+            }
+          }
+        },
+        {
+          "build_ns": 123785083,
+          "workloads": {
+            "1": {
+              "scan_ns": 118253167,
+              "lookup_ns": 2166,
+              "indexed_total_ns": 123787249
+            },
+            "10": {
+              "scan_ns": 974961875,
+              "lookup_ns": 16000,
+              "indexed_total_ns": 123801083
+            },
+            "100": {
+              "scan_ns": 8454473625,
+              "lookup_ns": 21792,
+              "indexed_total_ns": 123806875
+            }
+          }
+        },
+        {
+          "build_ns": 106136667,
+          "workloads": {
+            "1": {
+              "scan_ns": 93975541,
+              "lookup_ns": 1625,
+              "indexed_total_ns": 106138292
+            },
+            "10": {
+              "scan_ns": 826228500,
+              "lookup_ns": 3708,
+              "indexed_total_ns": 106140375
+            },
+            "100": {
+              "scan_ns": 8274239041,
+              "lookup_ns": 17916,
+              "indexed_total_ns": 106154583
+            }
+          }
+        },
+        {
+          "build_ns": 99667666,
+          "workloads": {
+            "1": {
+              "scan_ns": 84146750,
+              "lookup_ns": 1417,
+              "indexed_total_ns": 99669083
+            },
+            "10": {
+              "scan_ns": 845751958,
+              "lookup_ns": 3750,
+              "indexed_total_ns": 99671416
+            },
+            "100": {
+              "scan_ns": 8512727375,
+              "lookup_ns": 19250,
+              "indexed_total_ns": 99686916
+            }
+          }
+        },
+        {
+          "build_ns": 103995083,
+          "workloads": {
+            "1": {
+              "scan_ns": 82298584,
+              "lookup_ns": 1667,
+              "indexed_total_ns": 103996750
+            },
+            "10": {
+              "scan_ns": 830851542,
+              "lookup_ns": 3583,
+              "indexed_total_ns": 103998666
+            },
+            "100": {
+              "scan_ns": 8311288208,
+              "lookup_ns": 19500,
+              "indexed_total_ns": 104014583
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

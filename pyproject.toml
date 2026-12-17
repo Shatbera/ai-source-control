@@ -6,4 +6,6 @@ dependencies = [
     "dotenv>=0.9.9",
     "openai>=3.68.0",
     "pydantic>=2.14.4",
+    "tree-sitter>=0.27.0",
+    "tree-sitter-c-sharp>=0.25.0",
 ]
