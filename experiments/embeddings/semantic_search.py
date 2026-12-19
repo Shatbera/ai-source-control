@@ -5,7 +5,7 @@ import json
 import os
 from collections.abc import Callable
 from dataclasses import dataclass
-from itertools import batched
+from itertools import batched, islice
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -178,8 +178,8 @@ class RepositorySearch:
         self._files, self._chunks, self._vectors, self._matrix = files, chunks, vectors, matrix
         return len(chunks)
 
-    def search(self, query: str, *, k: int = 5) -> list[SearchResult]:
-        """Return up to k chunks ordered by cosine similarity to the query."""
+    def search(self, query: str, *, k: int = 5, exclude_path: str | None = None) -> list[SearchResult]:
+        """Return up to k chunks ordered by cosine similarity, omitting an optional Git-relative path."""
         if k < 0:
             raise ValueError("k must be nonnegative")
         if k == 0 or not self._chunks:
@@ -192,5 +192,8 @@ class RepositorySearch:
             vector = self._embeddings([query])[query]
         unit_query = _normalize_rows(vector[np.newaxis, :])[0]
         scores = np.clip(self._matrix @ unit_query, -1.0, 1.0)
-        best = np.argsort(-scores, kind="stable")[:k]
-        return [SearchResult(self._chunks[index], float(scores[index])) for index in best]
+        ranked = (
+            index for index in np.argsort(-scores, kind="stable")
+            if self._chunks[index].path != exclude_path
+        )
+        return [SearchResult(self._chunks[index], float(scores[index])) for index in islice(ranked, k)]

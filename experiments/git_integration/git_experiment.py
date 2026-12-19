@@ -1,18 +1,19 @@
 import subprocess
 
 
-def run_git(repo_path, args):
+def run_git(repo_path, args, *, text=True):
     result = subprocess.run(
         ["git", *args],
         cwd=repo_path,
         capture_output=True,
-        text=True,
+        text=text,
         check=True
     )
     return result.stdout
 
 def get_conflicting_files(repo_path):
-    return run_git(repo_path, ["diff", "--name-only", "--diff-filter=U"]).splitlines()
+    paths = run_git(repo_path, ["diff", "--name-only", "--diff-filter=U", "-z"])
+    return [path for path in paths.split("\0") if path]
 
 def get_conflict_versions(repo_path, file_path):
     return {

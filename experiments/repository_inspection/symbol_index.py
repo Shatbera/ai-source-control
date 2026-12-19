@@ -3,6 +3,7 @@ from pathlib import Path
 
 from experiments.git_integration.git_experiment import run_git
 from experiments.repository_inspection.python_symbols import extract_python_symbols
+from experiments.repository_inspection.tag_symbols import TAG_LANGUAGES, TagCandidate, TagExtractor
 from experiments.repository_inspection.tree_sitter_experiment import extract_csharp_symbols
 
 
@@ -14,15 +15,19 @@ EXTRACTORS = {
 SymbolIndex = dict[str, list[tuple[str, str]]]
 
 
-def build_symbol_index(repo_path: str | Path) -> SymbolIndex:
+def build_symbol_index(
+    repo_path: str | Path, *, tag_candidates: list[TagCandidate] | None = None,
+) -> SymbolIndex:
+    """Build the usual lookup and optionally collect source ranges for pack-backed candidates."""
     result: SymbolIndex = {}
     project_dir = Path(repo_path).resolve()
+    tags = TagExtractor()
 
     output = run_git(project_dir, ["ls-files", "-z"])
     for file in dict.fromkeys(output.split("\0")):
         file_path = project_dir / file
         extract_symbols = EXTRACTORS.get(file_path.suffix)
-        if extract_symbols is None:
+        if extract_symbols is None and file_path.suffix.lower() not in TAG_LANGUAGES:
             continue
 
         try:
@@ -32,11 +37,18 @@ def build_symbol_index(repo_path: str | Path) -> SymbolIndex:
             continue
 
         try:
-            source = file_path.read_text(encoding="utf-8")
+            if extract_symbols is None:
+                # Keep original line endings for byte-based Tree-sitter captures.
+                candidates = tags.extract(file, file_path.read_bytes())
+                if tag_candidates is not None:
+                    tag_candidates.extend(candidates)
+                symbols = ((candidate.name, candidate.source) for candidate in candidates)
+            else:
+                symbols = extract_symbols(file_path.read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError):
             continue
 
-        for name, definition in extract_symbols(source):
+        for name, definition in symbols:
             result.setdefault(name, []).append((file, definition))
 
     return result

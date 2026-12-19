@@ -186,6 +186,7 @@ class RepositorySearchTests(unittest.TestCase):
         self.assertEqual((first.language, first.start_line, first.end_line), ("Markdown", 1, 1))
         self.assertEqual(first.content, fixtures[first.path][0])
         self.assertEqual(index.search(query, k=2), results[:2])
+        self.assertEqual(index.search(query, k=3, exclude_path=first.path), results[1:])
 
     def test_failed_refresh_keeps_previous_searchable_snapshot(self):
         self.write("guide.md", "Original guidance\n")

@@ -181,6 +181,7 @@ def evaluate_scenario(client, repo, index, scenario: Scenario) -> dict:
         try:
             final = resolution_pipeline.resolve_conflict(
                 client, MODEL, repo, **versions, symbol_index=index, conflict_path=scenario.path,
+                max_analysis_calls=2,
             )
         except OpenAIError as failure:
             error = f"{type(failure).__name__} (HTTP {getattr(failure, 'status_code', 'unavailable')})"

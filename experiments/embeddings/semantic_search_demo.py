@@ -7,8 +7,10 @@ from tempfile import TemporaryDirectory
 
 from dotenv import load_dotenv
 
+from experiments.basic_merge.models import ContextRequest
 from experiments.embeddings.semantic_search import RepositorySearch
 from experiments.git_integration.git_experiment import run_git
+from experiments.repository_inspection.retrieval_router import retrieve_context
 
 
 FIXTURES = {
@@ -64,6 +66,7 @@ def main() -> None:
     parser.add_argument("--top-k", type=int, default=3)
     parser.add_argument("--chunk-tokens", type=int, default=52)
     parser.add_argument("--overlap", type=int, default=12)
+    parser.add_argument("--context-request", action="store_true", help="Run one semantic context request through the router.")
     args = parser.parse_args()
 
     project_root = Path(__file__).resolve().parents[2]
@@ -84,6 +87,15 @@ def main() -> None:
             repo, cache_dir=cache_root / "chunk_embeddings",
             chunk_tokens=args.chunk_tokens, overlap=args.overlap,
         )
+        if args.context_request:
+            request = ContextRequest(
+                type="semantic_search",
+                query=args.query if args.query is not None else EXAMPLES[0][0],
+                reason="Find repository code that implements the described behavior.",
+            )
+            print(retrieve_context(repo, None, [request], semantic_index=index))
+            return
+
         print(f"Indexed {index.update()} chunks across {len(FIXTURES)} tracked files")
 
         examples = EXAMPLES if args.query is None else ((args.query, "", ""),)

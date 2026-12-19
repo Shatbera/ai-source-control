@@ -1,0 +1,371 @@
+Live semantic context retrieval on a synthetic merge conflict
+
+The system prompt already supported semantic_search. The three runs used the
+existing two-pass pipeline and its fixed top-three retrieval limit.
+
+Attempt 1 requested semantic context but finished with insufficient_context.
+A separate full-ranking check found the handbook at rank 4 (0.2724), outside
+the three excerpts passed to the model. Literal search for its semantic query
+returned no matches.
+
+Attempt 2 retrieved the handbook at rank 2 (0.2986). It still returned
+insufficient_context because the evidence did not link the handbook's terms
+to the function's terminology.
+
+Attempt 3 used the same conflict versions and added the terminology mapping
+to the synthetic telemetry document. The mapping identifies the feature and its
+states. Only the handbook specifies the precedence rule. Both the successful
+semantic query run literally and the requested symbol search returned no
+matches outside the conflicted file. The semantic route retrieved the handbook
+at rank 3 (0.2941).
+
+The third run reached the expected resolution. Its full function parsed to
+the same Python AST as the predetermined solution, with no options or context
+requests remaining. The model-generated code was inspected without execution.
+
+Attempt 1 · gpt-6-luna · original fixture
+=========================================
+
+Model: gpt-6-luna
+Conflicting file: portal/activity_cards.py
+
+BASE
+def show_activity_card(
+    is_recent: bool, customer_dismissed: bool, has_pending_action: bool,
+) -> bool:
+    """Decide whether an account activity card appears in the feed."""
+    # Eligibility follows a product rule maintained outside this module.
+    return is_recent
+
+OURS
+def show_activity_card(
+    is_recent: bool, customer_dismissed: bool, has_pending_action: bool,
+) -> bool:
+    """Decide whether an account activity card appears in the feed."""
+    # Eligibility follows a product rule maintained outside this module.
+    return is_recent and not customer_dismissed
+
+THEIRS
+def show_activity_card(
+    is_recent: bool, customer_dismissed: bool, has_pending_action: bool,
+) -> bool:
+    """Decide whether an account activity card appears in the feed."""
+    # Eligibility follows a product rule maintained outside this module.
+    return is_recent or has_pending_action
+
+Expected return expression
+has_pending_action or (is_recent and not customer_dismissed)
+
+Definition lookup outside the conflicted file: []
+Literal search for 'activity feed'
+docs/platform/event-schema.md:3:The activity feed impression event carries `is_recent`, `customer_dismissed`, and `has_pending_action` so support can explain an impression after it occurs. These fields describe the account state at the time of the event.
+Literal search for 'customer_dismissed'
+docs/platform/event-schema.md:3:The activity feed impression event carries `is_recent`, `customer_dismissed`, and `has_pending_action` so support can explain an impression after it occurs. These fields describe the account state at the time of the event.
+Literal search for 'has_pending_action'
+docs/platform/event-schema.md:3:The activity feed impression event carries `is_recent`, `customer_dismissed`, and `has_pending_action` so support can explain an impression after it occurs. These fields describe the account state at the time of the event.
+Literal search for 'pending action overrides dismissal'
+(no matches)
+
+Initial analysis
+{
+  "status": "insufficient_context",
+  "explanation": "Relative to the base, ours excludes dismissed customers, while theirs includes cards with a pending action even when they are not recent. Combining both changes still leaves a product-rule choice: for example, whether dismissal should always suppress a card and whether a pending action can make a non-recent card eligible. The code says eligibility is governed by a product rule outside this module, so that rule is needed before choosing a safe merge.",
+  "merged_code": null,
+  "options": [],
+  "required_context": [
+    {
+      "type": "semantic_search",
+      "query": "product rule defining when an account activity card appears in the feed, including how recency, customer dismissal, and pending actions affect eligibility",
+      "reason": "The external eligibility rule determines whether the two branch conditions should both apply, how they interact, or whether one should take precedence."
+    }
+  ]
+}
+Retrieval requests
+semantic_search 'product rule defining when an account activity card appears in the feed, including how recency, customer dismissal, and pending actions affect eligibility'
+Retrieved context
+Semantic search results for 'product rule defining when an account activity card appears in the feed, including how recency, customer dismissal, and pending actions affect eligibility':
+File: docs/platform/event-schema.md
+Lines: 1-3
+Cosine similarity: 0.5902
+
+# Activity feed telemetry
+
+The activity feed impression event carries `is_recent`, `customer_dismissed`, and `has_pending_action` so support can explain an impression after it occurs. These fields describe the account state at the time of the event.
+
+
+File: settings/portal.toml
+Lines: 1-6
+Cosine similarity: 0.3684
+
+[member_portal]
+cards_per_page = 20
+history_window_days = 30
+
+[weekly_recap]
+send_hour_utc = 9
+
+
+File: handbook/support/mail-settings.md
+Lines: 1-3
+Cosine similarity: 0.2949
+
+# Weekly recap email
+
+Recaps summarize the member's notices for the previous seven days. Muted conversations are skipped in a recap, and members can opt out of the email in their communication preferences.
+
+
+Final analysis
+{
+  "status": "insufficient_context",
+  "explanation": "Relative to the base, our branch suppresses the card when the customer dismissed it, while their branch allows the card whenever there is a pending action, even if it is not recent. The telemetry documentation only says these fields record account state; it does not define the eligibility rule. Combining the conditions would choose a product policy that the available context does not establish.",
+  "merged_code": null,
+  "options": [],
+  "required_context": [
+    {
+      "type": "semantic_search",
+      "query": "authoritative product rule for when an account activity card appears in the feed, including the effects of recency, customer dismissal, and pending actions",
+      "reason": "The function comment says eligibility follows a product rule maintained outside this module, but the provided repository context does not state that rule. The rule is needed to determine whether dismissal suppresses cards with pending actions and whether pending actions bypass recency."
+    },
+    {
+      "type": "text_search",
+      "query": "show_activity_card",
+      "reason": "Find tests, call sites, or related documentation that may specify the expected eligibility behavior and clarify which branch's change is intended."
+    }
+  ]
+}
+
+Attempt 2 · gpt-6.3-astra · original fixture
+============================================
+
+Model: gpt-6.3-astra
+Conflicting file: portal/activity_cards.py
+
+BASE
+def show_activity_card(
+    is_recent: bool, customer_dismissed: bool, has_pending_action: bool,
+) -> bool:
+    """Decide whether an account activity card appears in the feed."""
+    # Eligibility follows a product rule maintained outside this module.
+    return is_recent
+
+OURS
+def show_activity_card(
+    is_recent: bool, customer_dismissed: bool, has_pending_action: bool,
+) -> bool:
+    """Decide whether an account activity card appears in the feed."""
+    # Eligibility follows a product rule maintained outside this module.
+    return is_recent and not customer_dismissed
+
+THEIRS
+def show_activity_card(
+    is_recent: bool, customer_dismissed: bool, has_pending_action: bool,
+) -> bool:
+    """Decide whether an account activity card appears in the feed."""
+    # Eligibility follows a product rule maintained outside this module.
+    return is_recent or has_pending_action
+
+Expected return expression
+has_pending_action or (is_recent and not customer_dismissed)
+
+Definition lookup outside the conflicted file: []
+Literal search for 'activity feed'
+docs/platform/event-schema.md:3:The activity feed impression event carries `is_recent`, `customer_dismissed`, and `has_pending_action` so support can explain an impression after it occurs. These fields describe the account state at the time of the event.
+Literal search for 'customer_dismissed'
+docs/platform/event-schema.md:3:The activity feed impression event carries `is_recent`, `customer_dismissed`, and `has_pending_action` so support can explain an impression after it occurs. These fields describe the account state at the time of the event.
+Literal search for 'has_pending_action'
+docs/platform/event-schema.md:3:The activity feed impression event carries `is_recent`, `customer_dismissed`, and `has_pending_action` so support can explain an impression after it occurs. These fields describe the account state at the time of the event.
+Literal search for 'pending action overrides dismissal'
+(no matches)
+
+Initial analysis
+{
+  "status": "insufficient_context",
+  "explanation": "The base implementation displays the activity card whenever it is recent. Our branch introduces a dismissal restriction, while their branch introduces a pending-action exception to the recency requirement. Both changes can be combined logically, but their interaction is undefined when a customer has dismissed a card that has a pending action. Using `(is_recent or has_pending_action) and not customer_dismissed` gives dismissal precedence, whereas `(is_recent and not customer_dismissed) or has_pending_action` gives pending actions precedence. The existing comment explicitly states that eligibility follows a product rule maintained outside this module. That rule, or corresponding tests, is needed to determine the intended precedence without making an unverified assumption.",
+  "merged_code": null,
+  "options": [],
+  "required_context": [
+    {
+      "type": "semantic_search",
+      "query": "Account activity card eligibility product rules governing whether pending actions override customer dismissal in the feed",
+      "reason": "The externally maintained product rule may establish whether a dismissed activity card should reappear when it has a pending action."
+    },
+    {
+      "type": "text_search",
+      "query": "show_activity_card",
+      "reason": "Locate existing tests, call sites, or documentation that specify expected behavior when customer_dismissed and has_pending_action are both true."
+    }
+  ]
+}
+Retrieval requests
+semantic_search 'Account activity card eligibility product rules governing whether pending actions override customer dismissal in the feed', text_search 'show_activity_card'
+Retrieved context
+Semantic search results for 'Account activity card eligibility product rules governing whether pending actions override customer dismissal in the feed':
+File: docs/platform/event-schema.md
+Lines: 1-3
+Cosine similarity: 0.5045
+
+# Activity feed telemetry
+
+The activity feed impression event carries `is_recent`, `customer_dismissed`, and `has_pending_action` so support can explain an impression after it occurs. These fields describe the account state at the time of the event.
+
+
+File: handbook/support/desk-notes.md
+Lines: 1-7
+Cosine similarity: 0.2986
+
+# Handbook for the member portal
+
+## Bulletin shelf
+
+Keep a notice on the shelf whenever the member still owes a response. That obligation overrides an earlier mute and the ordinary rolling history window.
+
+Once no response is owed, show the bulletin only while it is inside the rolling history window and the member has not muted it.
+
+
+File: settings/portal.toml
+Lines: 1-6
+Cosine similarity: 0.2941
+
+[member_portal]
+cards_per_page = 20
+history_window_days = 30
+
+[weekly_recap]
+send_hour_utc = 9
+
+
+Final analysis
+{
+  "status": "insufficient_context",
+  "explanation": "The base shows the activity card whenever it is recent. Our branch adds a dismissal restriction, while their branch allows pending actions to override the recency requirement. Both changes can be preserved for most inputs, but their interaction depends on whether a pending action overrides customer dismissal. The handbook describes a potentially equivalent rule in which an outstanding response overrides both an earlier mute and the history window. However, the supplied context does not establish that the bulletin shelf and account activity feed are the same feature, or that their respective states are equivalent. The telemetry documentation confirms the available fields but does not specify eligibility precedence. Because the code explicitly delegates eligibility to an external product rule, additional context could establish the correct resolution.",
+  "merged_code": null,
+  "options": [],
+  "required_context": [
+    {
+      "type": "text_search",
+      "query": "show_activity_card",
+      "reason": "Find callers, tests, and documentation that establish the expected visibility when a customer has dismissed a card with a pending action."
+    },
+    {
+      "type": "semantic_search",
+      "query": "Relationship between the member portal bulletin shelf and account activity feed, including mappings between notices and activity cards, muted and dismissed states, and owed responses and pending actions",
+      "reason": "Determine whether the handbook's explicit precedence rule applies to this function despite the different feature names and terminology."
+    },
+    {
+      "type": "semantic_search",
+      "query": "Acceptance criteria or test cases for dismissed account activity cards with outstanding pending actions, including cards outside the recency window",
+      "reason": "Establish whether pending actions override dismissal or dismissal suppresses all cards, resolving the overlapping branch changes."
+    }
+  ]
+}
+
+Attempt 3 · gpt-6.3-astra · revised terminology mapping
+=======================================================
+
+Model: gpt-6.3-astra
+Conflicting file: portal/activity_cards.py
+
+BASE
+def show_activity_card(
+    is_recent: bool, customer_dismissed: bool, has_pending_action: bool,
+) -> bool:
+    """Decide whether an account activity card appears in the feed."""
+    # Eligibility follows a product rule maintained outside this module.
+    return is_recent
+
+OURS
+def show_activity_card(
+    is_recent: bool, customer_dismissed: bool, has_pending_action: bool,
+) -> bool:
+    """Decide whether an account activity card appears in the feed."""
+    # Eligibility follows a product rule maintained outside this module.
+    return is_recent and not customer_dismissed
+
+THEIRS
+def show_activity_card(
+    is_recent: bool, customer_dismissed: bool, has_pending_action: bool,
+) -> bool:
+    """Decide whether an account activity card appears in the feed."""
+    # Eligibility follows a product rule maintained outside this module.
+    return is_recent or has_pending_action
+
+Expected return expression
+has_pending_action or (is_recent and not customer_dismissed)
+
+Definition lookup outside the conflicted file: []
+Literal search for 'activity feed'
+docs/platform/event-schema.md:3:The activity feed impression event carries `is_recent`, `customer_dismissed`, and `has_pending_action` so support can explain an impression after it occurs. These fields describe the account state at the time of the event.
+Literal search for 'customer_dismissed'
+docs/platform/event-schema.md:3:The activity feed impression event carries `is_recent`, `customer_dismissed`, and `has_pending_action` so support can explain an impression after it occurs. These fields describe the account state at the time of the event.
+Literal search for 'has_pending_action'
+docs/platform/event-schema.md:3:The activity feed impression event carries `is_recent`, `customer_dismissed`, and `has_pending_action` so support can explain an impression after it occurs. These fields describe the account state at the time of the event.
+Literal search for 'pending action overrides dismissal'
+(no matches)
+
+Initial analysis
+{
+  "status": "insufficient_context",
+  "explanation": "The base displays the activity card whenever it is recent. Our branch adds a dismissal restriction, while their branch adds a pending-action override to recency. Both changes can be preserved for most input combinations, but they conflict when a customer has dismissed a card that has a pending action. It is unclear whether dismissal should suppress the card regardless of pending actions, or whether a pending action should override dismissal. The existing comment explicitly indicates that eligibility follows a product rule maintained outside this module. That rule, or corresponding tests, could establish the intended precedence. A safe merge requires retrieving this context rather than arbitrarily selecting a Boolean expression.",
+  "merged_code": null,
+  "options": [],
+  "required_context": [
+    {
+      "type": "semantic_search",
+      "query": "Account activity card feed eligibility product rules governing whether pending actions override customer dismissal",
+      "reason": "Determine the authoritative precedence between customer dismissal and pending-action eligibility."
+    },
+    {
+      "type": "text_search",
+      "query": "show_activity_card",
+      "reason": "Locate tests, call sites, and documentation that establish expected behavior when customer_dismissed and has_pending_action are both true, for both recent and non-recent cards."
+    }
+  ]
+}
+Retrieval requests
+semantic_search 'Account activity card feed eligibility product rules governing whether pending actions override customer dismissal', text_search 'show_activity_card'
+Retrieved context
+Semantic search results for 'Account activity card feed eligibility product rules governing whether pending actions override customer dismissal':
+File: docs/platform/event-schema.md
+Lines: 1-5
+Cosine similarity: 0.5890
+
+# Activity feed telemetry
+
+The activity feed impression event carries `is_recent`, `customer_dismissed`, and `has_pending_action` so support can explain an impression after it occurs. These fields describe the account state at the time of the event.
+
+Support calls the same panel the bulletin shelf. In support terminology, dismissing a card is muting a bulletin, a pending action means the member still owes a response, and recency means the bulletin falls within the rolling history window.
+
+
+File: settings/portal.toml
+Lines: 1-6
+Cosine similarity: 0.3029
+
+[member_portal]
+cards_per_page = 20
+history_window_days = 30
+
+[weekly_recap]
+send_hour_utc = 9
+
+
+File: handbook/support/desk-notes.md
+Lines: 1-7
+Cosine similarity: 0.2941
+
+# Handbook for the member portal
+
+## Bulletin shelf
+
+Keep a notice on the shelf whenever the member still owes a response. That obligation overrides an earlier mute and the ordinary rolling history window.
+
+Once no response is owed, show the bulletin only while it is inside the rolling history window and the member has not muted it.
+
+
+Final analysis
+{
+  "status": "resolvable",
+  "explanation": "The base shows the activity card solely based on recency. Our branch adds customer dismissal as a reason to hide the card, while their branch allows pending actions to override recency. The repository context resolves the precedence between these changes. The telemetry documentation establishes that muting a bulletin corresponds to customer dismissal, owing a response corresponds to a pending action, and the rolling history window corresponds to recency. The support handbook explicitly states that a pending action overrides both dismissal and recency. When no action is pending, the card must be recent and not dismissed. The merged expression preserves both branches' intended behavior according to this documented product rule.",
+  "merged_code": "def show_activity_card(\n    is_recent: bool, customer_dismissed: bool, has_pending_action: bool,\n) -> bool:\n    \"\"\"Decide whether an account activity card appears in the feed.\"\"\"\n    # Eligibility follows a product rule maintained outside this module.\n    return has_pending_action or (is_recent and not customer_dismissed)\n",
+  "options": [],
+  "required_context": []
+}

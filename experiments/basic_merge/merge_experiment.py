@@ -48,6 +48,8 @@ def analyze_conflict(client, model, base, ours, theirs, context: str | None = No
     - definition: Retrieve a function or class definition by its name.
     - text_search: Search repository text for identifiers, references,
       configuration values, or relevant documentation.
+    - semantic_search: Find relevant code or documentation using a
+      natural-language description when exact symbols or keywords are unknown.
 
     For each request, provide a specific query and explain why the
     information is needed.

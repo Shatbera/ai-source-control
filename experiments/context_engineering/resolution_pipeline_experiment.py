@@ -60,7 +60,7 @@ def main():
         conflicts = get_conflict_versions(repo_path, CONFLICT_FILE)
         print(f"Conflicting file {CONFLICT_FILE}", flush=True)
         with OpenAI(api_key=os.getenv("OPENAI_API_KEY_DEV")) as client:
-            analysis = resolve_conflict(client, MODEL, repo_path, **conflicts)
+            analysis = resolve_conflict(client, MODEL, repo_path, **conflicts, max_analysis_calls=2)
 
         print(f"Final analysis\n{analysis.model_dump_json(indent=2)}", flush=True)
 
